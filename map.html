@@ -2,16 +2,8 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>TMD South Monitor</title>
-    <meta name="theme-color" content="#0d6efd">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="TMD Monitor">
-    <link rel="manifest" href="manifest.json">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%230d6efd'/%3E%3Ccircle cx='256' cy='256' r='150' fill='none' stroke='%23ffffff' stroke-width='22' stroke-opacity='0.35'/%3E%3Ccircle cx='256' cy='256' r='90' fill='none' stroke='%23ffffff' stroke-width='22' stroke-opacity='0.65'/%3E%3Cpath d='M256 256 L385 160 A160 160 0 0 1 405 290 Z' fill='%232ecc71' opacity='0.85'/%3E%3Ccircle cx='256' cy='256' r='28' fill='%23ffc107'/%3E%3C/svg%3E">
-    <link rel="apple-touch-icon" href="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%230d6efd'/%3E%3Ccircle cx='256' cy='256' r='150' fill='none' stroke='%23ffffff' stroke-width='22' stroke-opacity='0.35'/%3E%3Ccircle cx='256' cy='256' r='90' fill='none' stroke='%23ffffff' stroke-width='22' stroke-opacity='0.65'/%3E%3Cpath d='M256 256 L385 160 A160 160 0 0 1 405 290 Z' fill='%232ecc71' opacity='0.85'/%3E%3Ccircle cx='256' cy='256' r='28' fill='%23ffc107'/%3E%3C/svg%3E">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS Monitor Map Dashboard</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         :root {
@@ -37,11 +29,10 @@
         }
 
         body.dark-mode .base-map-tiles,
-        .radar-dark-tiles,
         body.dark-mode .leaflet-control-zoom-in,
         body.dark-mode .leaflet-control-zoom-out,
         body.dark-mode .leaflet-control-attribution {
-            filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(95%);
+            filter: invert(100%) hue-rotate(180deg) brightness(98%) contrast(92%);
         }
 
         body { font-family: 'Tahoma', sans-serif; margin: 0; padding: 0; display: flex; height: 100vh; overflow: hidden; background: var(--bg-color); color: var(--text-color); transition: all 0.3s; }
@@ -50,7 +41,7 @@
         #map { height: 100%; width: 100%; }
         
         .legend {
-            position: absolute; bottom: 16px; left: 16px;
+            position: absolute; bottom: 30px; left: 20px;
             background: var(--legend-bg); padding: 15px; border-radius: 8px;
             z-index: 1000; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
             color: var(--text-color);
@@ -62,6 +53,7 @@
         .color-dot.green { background-color: #28a745; }
         .color-dot.yellow { background-color: #ffc107; }
         .color-dot.red { background-color: #dc3545; }
+        .color-dot.grey { background-color: #6c757d; }
         
         .update-time { font-size: 12px; color: var(--meta-color); margin-top: 10px; border-top: 1px solid var(--meta-border); padding-top: 5px;}
 
@@ -131,6 +123,7 @@
         .stat-normal h2 { color: #28a745; }
         .stat-warning h2 { color: #ffc107; }
         .stat-offline h2 { color: #dc3545; }
+        .stat-maint h2 { color: #6c757d; }
 
         /* 🔍 ช่องค้นหาและปุ่มตัวกรอง */
         .search-filter-box {
@@ -171,6 +164,7 @@
         }
         .filter-pills {
             display: flex;
+            flex-wrap: wrap;
             gap: 6px;
         }
         .filter-pill {
@@ -204,6 +198,7 @@
         .issue-card.red { border-left-color: #dc3545; }
         .issue-card.yellow { border-left-color: #ffc107; }
         .issue-card.green { border-left-color: #28a745; }
+        .issue-card.grey { border-left-color: #6c757d; opacity: 0.9; }
         
         body:not(.dark-mode) .issue-card.yellow h4 { color: #856404; }
         body.dark-mode .issue-card.yellow h4 { color: #ffda6a; }
@@ -214,7 +209,7 @@
         .issue-meta { font-size: 11px; color: var(--meta-color); display: block; margin-top: 5px; border-top: 1px dashed var(--meta-border); padding-top: 5px;}
         .no-issues { text-align: center; color: #28a745; margin-top: 35px; font-weight: bold; }
         
-        #issue-list { flex-grow: 1; overflow-y: auto; padding-bottom: 12px; }
+        #issue-list { flex-grow: 1; overflow-y: auto; }
 
         .popup-metrics {
             margin-top: 6px;
@@ -230,119 +225,19 @@
         }
 
         /* 📱 ปรับแต่งสำหรับหน้าจอมือถือ: ให้ Sidebar ทั้งแผงเลื่อนขึ้นลงได้ ไม่ล็อก Header ตายตัวจนเบียดรายการสถานี */
-
-        /* 📱 แถบเมนูสลับหน้าแบบกะทัดรัด (Compact Non-Overlapping Flex Bar) */
-        #aws-view-wrapper {
-            display: flex;
-            flex: 1 1 auto;
-            width: 100%;
-            min-height: 0;
-            overflow: hidden;
-        }
-        #radar-view-wrapper {
-            display: none;
-            flex: 1 1 auto;
-            width: 100%;
-            min-height: 0;
-            background: var(--bg-color);
-            overflow: hidden;
-        }
-        #radar-iframe {
-            width: 100%;
-            height: 100%;
-            border: none;
-            display: block;
-            background: var(--bg-color);
-        }
-        .app-bottom-nav {
-            flex: 0 0 38px;
-            height: 38px;
-            background: var(--card-bg);
-            border-top: 1px solid var(--sidebar-border);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 10px;
-            padding: 0 12px;
-            z-index: 4000;
-            box-sizing: border-box;
-        }
-        .app-nav-btn {
-            height: 28px;
-            padding: 0 16px;
-            border: 1px solid transparent;
-            border-radius: 14px;
-            background: transparent;
-            color: var(--meta-color);
-            font-family: inherit;
-            font-size: 12.5px;
-            font-weight: bold;
-            display: inline-flex;
-            flex-direction: row;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .app-nav-btn:hover {
-            background: rgba(13, 110, 253, 0.08);
-        }
-        .app-nav-btn .nav-icon {
-            font-size: 14px;
-            line-height: 1;
-        }
-        .app-nav-btn.active {
-            background: #0d6efd;
-            color: #ffffff !important;
-            box-shadow: 0 2px 6px rgba(13, 110, 253, 0.35);
-        }
-        .install-pwa-btn {
-            display: none;
-            background: #198754;
-            color: #fff !important;
-            border-radius: 14px;
-            padding: 4px 10px;
-            font-size: 11.5px;
-            font-weight: bold;
-            border: none;
-            cursor: pointer;
-        }
-
         @media (max-width: 768px) {
             body {
                 flex-direction: column;
                 height: 100dvh;
             }
-            .app-bottom-nav {
-                flex: 0 0 36px;
-                height: 36px;
-                gap: 6px;
-                padding: 0 6px;
-            }
-            .app-nav-btn {
-                height: 26px;
-                padding: 0 10px;
-                font-size: 11px;
-                white-space: nowrap;
-                gap: 4px;
-            }
-            .install-pwa-btn {
-                padding: 3px 8px;
-                font-size: 10.5px;
-                white-space: nowrap;
-            }
-            #aws-view-wrapper {
-                flex-direction: column;
-            }
             #map-container {
                 flex: none;
-                height: 46%;
+                height: 44%;
                 width: 100%;
             }
             #sidebar {
                 flex: none;
-                height: 54%;
+                height: 56%;
                 width: 100%;
                 border-left: none;
                 border-top: 2px solid var(--sidebar-border);
@@ -463,8 +358,7 @@
         }
     </style>
 </head>
-<body style="flex-direction: column;">
-    <div id="aws-view-wrapper">
+<body>
     <div id="map-container">
         <div id="map"></div>
         <div class="radar-overlay-box" id="radar-ctrl-box">
@@ -486,6 +380,7 @@
             <p><span class="color-dot green"></span> ปกติ</p>
             <p><span class="color-dot yellow"></span> เซ็นเซอร์ผิดปกติ</p>
             <p><span class="color-dot red"></span> ขาดการติดต่อ</p>
+            <p><span class="color-dot grey"></span> บำรุงรักษา/หยุดใช้งาน</p>
             <div class="update-time" id="last-update">กำลังเชื่อมต่อ...</div>
         </div>
     </div>
@@ -508,6 +403,10 @@
                 <h5>🔴 ออฟไลน์</h5>
                 <h2 id="count-offline">-</h2>
             </div>
+            <div class="stat-card stat-maint" id="card-filter-grey" onclick="setStatusFilter('grey')" title="คลิกเพื่อกรองเฉพาะสถานีที่กำลังบำรุงรักษา/หยุดใช้งาน">
+                <h5>🛠 บำรุงฯ</h5>
+                <h2 id="count-maint">-</h2>
+            </div>
         </div>
 
         <!-- 🔍 ช่องค้นหาชื่อ/รหัสสถานี และปุ่มตัวกรอง -->
@@ -522,6 +421,7 @@
                 <button class="filter-pill" id="pill-green" onclick="setStatusFilter('green')">🟢 ปกติ</button>
                 <button class="filter-pill" id="pill-yellow" onclick="setStatusFilter('yellow')">🟡 เซ็นเซอร์</button>
                 <button class="filter-pill" id="pill-red" onclick="setStatusFilter('red')">🔴 ออฟไลน์</button>
+                <button class="filter-pill" id="pill-grey" onclick="setStatusFilter('grey')">🛠 บำรุงรักษา</button>
             </div>
         </div>
         
@@ -533,39 +433,21 @@
             <p style="text-align: center; color: var(--meta-color);">กำลังโหลดข้อมูล...</p>
         </div>
     </div>
-    </div><!-- end #aws-view-wrapper -->
-
-    <!-- 📡 หน้าต่างที่ 2: ระบบติดตามสถานะเรดาร์และดูภาพย้อนหลัง (Radar Dashboard) -->
-    <div id="radar-view-wrapper">
-        <iframe id="radar-iframe" data-src="https://sira998tt.github.io/radar-dashboard/" title="TMD Radar Monitor"></iframe>
-    </div>
-
-    <!-- 📱 แถบเมนูสลับหน้าแอปด้านล่าง (Unified App Bottom Navigation) -->
-    <nav class="app-bottom-nav">
-        <button class="app-nav-btn active" id="nav-tab-aws" onclick="switchAppTab('aws')">
-            <span class="nav-icon">📍</span>
-            <span>สถานีตรวจอากาศ (AWS)</span>
-        </button>
-        <button class="app-nav-btn" id="nav-tab-radar" onclick="switchAppTab('radar')">
-            <span class="nav-icon">📡</span>
-            <span>สถานะเรดาร์ & ย้อนหลัง</span>
-        </button>
-        <button class="install-pwa-btn" id="install-pwa-btn" onclick="installPWA()">📲 ติดตั้งแอป</button>
-    </nav>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        // 1. แผนที่ถนนคมชัดสูง (Google Streets - ตัวหนังสือภาษาไทยคมกริบ ไม่ต้องใช้ API Key)
-        const hdStreetMap = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=th', {
-            attribution: '&copy; Google Maps',
-            maxZoom: 20
+        // 1. แผนที่คมชัดสูง @2x (ตัวอักษรใหญ่ คมกริบ เหมาะกับดูเรดาร์ในโหมดสว่าง)
+        const hdStreetMap = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png', {
+            attribution: '&copy; OpenStreetMap &copy; CARTO',
+            subdomains: 'abcd',
+            maxZoom: 19
         });
 
-        // 2. แผนที่โหมดมืดคมชัด (ใช้ Google Streets กลับสีเฉพาะแผ่นแผนที่ ไม่กลับสีเรดาร์)
-        const hdDarkMap = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=th', {
-            attribution: '&copy; Google Maps',
-            className: 'radar-dark-tiles',
-            maxZoom: 20
+        // 2. แผนที่โหมดมืดแท้ @2x (พื้นหลังเข้มคมชัด ไม่ใช้ฟิลเตอร์กลับสี ทำให้สีเรดาร์สดคมที่สุด)
+        const hdDarkMap = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png', {
+            attribution: '&copy; OpenStreetMap &copy; CARTO',
+            subdomains: 'abcd',
+            maxZoom: 19
         });
 
         // 3. แผนที่มาตรฐาน OpenStreetMap
@@ -577,18 +459,12 @@
         });
 
         // 4. ภาพถ่ายดาวเทียมพร้อมชื่อสถานที่ (ซูมลึกได้ชัด ไม่ขึ้นจอเทา)
-        const satelliteMap = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}&hl=th', {
+        const satelliteMap = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
             attribution: '&copy; Google Hybrid',
             maxZoom: 20
         });
 
-        // 5. แผนที่ภูมิประเทศและแนวเทือกเขาความละเอียดสูง (Google Terrain ภาษาไทย)
-        const googleTerrainMap = L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}&hl=th', {
-            attribution: '&copy; Google Terrain',
-            maxZoom: 20
-        });
-
-        // 6. แผนที่เส้นชั้นความสูง (OpenTopoMap)
+        // 5. แผนที่ภูมิประเทศและแนวเทือกเขา
         const topoMap = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenTopoMap',
             maxNativeZoom: 16,
@@ -610,10 +486,9 @@
         const baseMaps = {
             "✨ แผนที่คมชัดสูง (HD)": hdStreetMap,
             "🌑 แผนที่มืดแท้ (Radar Dark)": hdDarkMap,
-            "⛰️ ภูมิประเทศ + เทือกเขา (HD)": googleTerrainMap,
-            "🧭 เส้นชั้นความสูง (Topo)": topoMap,
+            "🗺️ OpenStreetMap ปกติ": osmMap,
             "🛰️ ดาวเทียม + ชื่อสถานที่": satelliteMap,
-            "🗺️ OpenStreetMap ปกติ": osmMap
+            "⛰️ ภูมิประเทศ (เทือกเขา)": topoMap
         };
         L.control.layers(baseMaps).addTo(map);
 
@@ -640,21 +515,20 @@
         let currentFilter = 'issues';
         let radarTunnelUrl = "";
         let radarOpacity = 0.70;
+        let searchDebounceTimer = null;
 
-        // 📌 พิกัดจุดศูนย์กลางและรัศมีจริง (km) ที่สอบเทียบกับจุดอ้างอิงชายฝั่งครบทั้ง 5 สถานีแล้ว
         const RADAR_BOUNDS_SPECS = {
-            "CMP_HQ": { lat: 10.499, lon: 99.193, radiusKm: 237.4 },
-            "SRT_HQ": { lat: 9.128,  lon: 99.162, radiusKm: 237.2 },
-            "STP_HQ": { lat: 7.452,  lon: 100.438, radiusKm: 235.5 },
-            "HYI_HQ": { lat: 6.941,  lon: 100.416, radiusKm: 239.8 },
-            "NRT_HQ": { lat: 6.416,  lon: 101.805, radiusKm: 236.5 }
+            "CMP_HQ": { lat: 10.499, lon: 99.193, radius_km: 237.4 },
+            "SRT_HQ": { lat: 9.128,  lon: 99.162, radius_km: 237.2 },
+            "STP_HQ": { lat: 7.452,  lon: 100.438, radius_km: 235.5 },
+            "HYI_HQ": { lat: 6.941,  lon: 100.416, radius_km: 239.8 },
+            "NRT_HQ": { lat: 6.416,  lon: 101.805, radius_km: 236.5 }
         };
 
-        function getRadarBounds(spec) {
-            const rKm = spec.radiusKm || 236.5;
-            const dLat = rKm / 110.574;
-            const dLon = rKm / (111.320 * Math.cos(spec.lat * Math.PI / 180.0));
-            return [[spec.lat - dLat, spec.lon - dLon], [spec.lat + dLat, spec.lon + dLon]];
+        function getRadarBounds(lat, lon, radiusKm = 240.0) {
+            const dLat = radiusKm / 110.574;
+            const dLon = radiusKm / (111.320 * Math.cos(lat * Math.PI / 180.0));
+            return [[lat - dLat, lon - dLon], [lat + dLat, lon + dLon]];
         }
 
         async function syncRadarTunnelUrl() {
@@ -712,9 +586,7 @@
                             L.tileLayer(`${rvHost}${latestPath}/256/{z}/{x}/{y}/2/1_1.png`, {
                                 opacity: radarOpacity,
                                 maxNativeZoom: 7,
-                                maxZoom: 20,
-                                zIndex: 500,
-                                pane: 'overlayPane',
+                                maxZoom: 19,
                                 interactive: false,
                                 attribution: 'RainViewer'
                             }).addTo(radarLayerGroup);
@@ -735,8 +607,8 @@
             targets.forEach(code => {
                 const spec = RADAR_BOUNDS_SPECS[code];
                 if (!spec) return;
-                const bounds = getRadarBounds(spec);
-                const imgUrl = `${radarTunnelUrl}/api/overlay?station=${code}&v=5&t=${cacheBuster}`;
+                const bounds = getRadarBounds(spec.lat, spec.lon, spec.radius_km || 240.0);
+                const imgUrl = `${radarTunnelUrl}/api/overlay?station=${code}&v=4&t=${cacheBuster}`;
                 L.imageOverlay(imgUrl, bounds, { opacity: radarOpacity, interactive: false }).addTo(radarLayerGroup);
             });
         }
@@ -779,11 +651,11 @@
         }
 
         function updateFilterUI() {
-            ['issues', 'all', 'green', 'yellow', 'red'].forEach(k => {
+            ['issues', 'all', 'green', 'yellow', 'red', 'grey'].forEach(k => {
                 const pill = document.getElementById('pill-' + k);
                 if (pill) pill.classList.toggle('active', currentFilter === k);
             });
-            ['green', 'yellow', 'red'].forEach(k => {
+            ['green', 'yellow', 'red', 'grey'].forEach(k => {
                 const card = document.getElementById('card-filter-' + k);
                 if (card) card.classList.toggle('active-filter', currentFilter === k);
             });
@@ -793,7 +665,8 @@
                 'all': '📍 สถานีทั้งหมด',
                 'green': '🟢 สถานีทำงานปกติ',
                 'yellow': '🟡 สถานีเซ็นเซอร์ผิดปกติ',
-                'red': '🔴 สถานีขาดการติดต่อ (Offline)'
+                'red': '🔴 สถานีขาดการติดต่อ (Offline)',
+                'grey': '🛠 สถานีบำรุงรักษา / หยุดใช้งาน'
             };
             document.getElementById('list-heading-text').textContent = headingMap[currentFilter] || 'รายการสถานี';
         }
@@ -801,11 +674,15 @@
         function onSearchInput() {
             const q = document.getElementById('station-search').value.trim();
             document.getElementById('clear-search').style.display = q ? 'block' : 'none';
-            renderMapAndSidebar(true);
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(() => {
+                renderMapAndSidebar(true);
+            }, 150);
         }
 
         function onSearchKeydown(e) {
             if (e.key === 'Enter') {
+                clearTimeout(searchDebounceTimer);
                 const matched = getFilteredStations();
                 if (matched.length > 0) {
                     focusStation(matched[0].lat, matched[0].lon, matched[0].id);
@@ -814,6 +691,7 @@
         }
 
         function clearSearch() {
+            clearTimeout(searchDebounceTimer);
             document.getElementById('station-search').value = '';
             document.getElementById('clear-search').style.display = 'none';
             renderMapAndSidebar();
@@ -843,8 +721,8 @@
         }
 
         function matchesStatusFilter(stn) {
-            const markerColor = stn.marker_status || (stn.has_error ? 'red' : 'green');
-            if (currentFilter === 'issues') return Boolean(stn.has_error);
+            const markerColor = stn.is_maintenance ? 'grey' : (stn.marker_status || (stn.has_error ? 'red' : 'green'));
+            if (currentFilter === 'issues') return Boolean(stn.has_error) && markerColor !== 'grey';
             if (currentFilter === 'all') return true;
             return markerColor === currentFilter;
         }
@@ -856,7 +734,23 @@
             });
         }
 
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
+        function getActivePopupStationId() {
+            for (const [id, marker] of Object.entries(stationMarkers)) {
+                if (marker.isPopupOpen && marker.isPopupOpen()) {
+                    return id;
+                }
+            }
+            return null;
+        }
+
         function renderMapAndSidebar(autoZoomIfSingle = false) {
+            const openPopupId = getActivePopupStationId();
             markersLayer.clearLayers();
             stationMarkers = {};
             const issueListContainer = document.getElementById('issue-list');
@@ -867,7 +761,7 @@
             const popupMaxW = isMobileView() ? 245 : 320;
 
             filteredList.forEach(stn => {
-                const markerColor = stn.marker_status || (stn.has_error ? 'red' : 'green');
+                const markerColor = stn.is_maintenance ? 'grey' : (stn.marker_status || (stn.has_error ? 'red' : 'green'));
 
                 const icon = new L.Icon({
                     iconUrl: `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-${markerColor}.png`,
@@ -882,6 +776,8 @@
                     statusText = "⚠️ " + statusText.replace(/[🔴🟡🟢⚠️✅]/g, '').trim();
                 } else if (markerColor === 'red') {
                     statusText = "🔴 " + statusText.replace(/[🔴🟡🟢⚠️✅]/g, '').trim();
+                } else if (markerColor === 'grey') {
+                    statusText = "🛠 " + statusText.replace(/[🔴🟡🟢⚠️✅🛠]/g, '').trim();
                 }
 
                 function degToCompass(deg) {
@@ -902,8 +798,8 @@
                 const timeStr = stn.updated_at ? `<br><small style="color:#777;">🕒 ข้อมูลเวลา: ${stn.updated_at}</small>` : '';
 
                 const popupHTML = `
-                    <b>${stn.name}</b> (ID: ${stn.id})<br>
-                    สถานะ: ${statusText}
+                    <b>${escapeHtml(stn.name)}</b> (ID: ${escapeHtml(stn.id)})<br>
+                    สถานะ: ${escapeHtml(statusText)}
                     <div class="popup-metrics">
                         🌡 <b>อุณหภูมิ:</b> ${tempStr} &nbsp;|&nbsp; 💧 <b>ความชื้น:</b> ${rhStr}<br>
                         🌧 <b>ฝนสะสม:</b> ${rainStr} &nbsp;|&nbsp; 🧭 <b>ความกด:</b> ${presStr}<br>
@@ -918,6 +814,10 @@
                 stationMarkers[stn.id] = marker;
             });
 
+            if (openPopupId && stationMarkers[openPopupId]) {
+                stationMarkers[openPopupId].openPopup();
+            }
+
             document.getElementById('list-count-badge').textContent = `(${filteredList.length} สถานี)`;
 
             if (filteredList.length === 0) {
@@ -928,15 +828,18 @@
                 }
             } else {
                 filteredList.forEach(stn => {
-                    const markerColor = stn.marker_status || (stn.has_error ? 'red' : 'green');
+                    const markerColor = stn.is_maintenance ? 'grey' : (stn.marker_status || (stn.has_error ? 'red' : 'green'));
                     let statusText = stn.error_detail || (stn.has_error ? '⚠️ พบปัญหา' : '✅ ปกติ');
                     const liveDur = formatLiveDuration(stn);
 
                     let metaHTML = "";
-                    if (stn.has_error && stn.issue_time && liveDur) {
-                        metaHTML = `<span class="issue-meta">⏰ เริ่มขัดข้อง: ${stn.issue_time} (ผ่านมา ${liveDur})</span>`;
+                    if (markerColor === 'grey' && stn.issue_time) {
+                        const durSuffix = liveDur ? ` (ผ่านมา ${liveDur})` : '';
+                        metaHTML = `<span class="issue-meta">🛠 เริ่มบำรุงรักษา: ${escapeHtml(stn.issue_time)}${escapeHtml(durSuffix)}</span>`;
+                    } else if (stn.has_error && stn.issue_time && liveDur) {
+                        metaHTML = `<span class="issue-meta">⏰ เริ่มขัดข้อง: ${escapeHtml(stn.issue_time)} (ผ่านมา ${escapeHtml(liveDur)})</span>`;
                     } else if (stn.updated_at) {
-                        metaHTML = `<span class="issue-meta">🕒 อัปเดตข้อมูลล่าสุด: ${stn.updated_at}</span>`;
+                        metaHTML = `<span class="issue-meta">🕒 อัปเดตข้อมูลล่าสุด: ${escapeHtml(stn.updated_at)}</span>`;
                     }
 
                     const tempTag = (stn.temp !== null && stn.temp !== undefined) ? `<span>🌡 ${stn.temp}°C</span>` : '';
@@ -947,9 +850,9 @@
                     const wdirTag = (stn.wind_dir !== null && stn.wind_dir !== undefined) ? `<span>🚩 ${stn.wind_dir}°</span>` : '';
 
                     const cardHTML = `
-                        <div class="issue-card ${markerColor}" onclick="focusStation(${stn.lat}, ${stn.lon}, '${stn.id}')">
-                            <h4>${stn.name} (ID: ${stn.id})</h4>
-                            <p>${statusText}</p>
+                        <div class="issue-card ${markerColor}" onclick="focusStation(${Number(stn.lat)}, ${Number(stn.lon)}, '${escapeHtml(stn.id)}')">
+                            <h4>${escapeHtml(stn.name)} (ID: ${escapeHtml(stn.id)})</h4>
+                            <p>${escapeHtml(statusText)}</p>
                             <div class="card-metrics">${tempTag}${rhTag}${rainTag}${presTag}${windTag}${wdirTag}</div>
                             ${metaHTML}
                         </div>
@@ -972,72 +875,26 @@
                 let countNormal = 0;
                 let countWarning = 0;
                 let countOffline = 0;
+                let countMaint = 0;
 
                 allStationsData.forEach(stn => {
-                    const markerColor = stn.marker_status || (stn.has_error ? 'red' : 'green');
+                    const markerColor = stn.is_maintenance ? 'grey' : (stn.marker_status || (stn.has_error ? 'red' : 'green'));
                     if (markerColor === 'green') countNormal++;
                     else if (markerColor === 'yellow') countWarning++;
                     else if (markerColor === 'red') countOffline++;
+                    else if (markerColor === 'grey') countMaint++;
                 });
 
                 document.getElementById('count-normal').textContent = countNormal;
                 document.getElementById('count-warning').textContent = countWarning;
                 document.getElementById('count-offline').textContent = countOffline;
+                document.getElementById('count-maint').textContent = countMaint;
 
                 renderMapAndSidebar();
                 document.getElementById('last-update').innerHTML = `⏰ อัปเดต: ${new Date().toLocaleTimeString('th-TH')}`;
             } catch (error) {
                 console.error("โหลดข้อมูลไม่สำเร็จ:", error);
             }
-        }
-
-
-        // 📱 ฟังก์ชันสลับแท็บระหว่าง AWS Monitor และ Radar Monitor ภายในแอปเดียว
-        function switchAppTab(tabName) {
-            const awsWrap = document.getElementById('aws-view-wrapper');
-            const radarWrap = document.getElementById('radar-view-wrapper');
-            const btnAws = document.getElementById('nav-tab-aws');
-            const btnRadar = document.getElementById('nav-tab-radar');
-            const radarIframe = document.getElementById('radar-iframe');
-
-            if (tabName === 'radar') {
-                awsWrap.style.display = 'none';
-                radarWrap.style.display = 'block';
-                btnAws.classList.remove('active');
-                btnRadar.classList.add('active');
-                if (!radarIframe.getAttribute('src')) {
-                    radarIframe.setAttribute('src', radarIframe.getAttribute('data-src'));
-                }
-            } else {
-                radarWrap.style.display = 'none';
-                awsWrap.style.display = 'flex';
-                btnRadar.classList.remove('active');
-                btnAws.classList.add('active');
-                setTimeout(() => map.invalidateSize(), 100);
-            }
-        }
-
-        // 📲 ระบบรองรับการติดตั้งเป็น Web App (PWA) ลงหน้าจอมือถือ
-        let deferredPrompt = null;
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js').catch(() => {});
-            });
-        }
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            const btn = document.getElementById('install-pwa-btn');
-            if (btn) btn.style.display = 'inline-block';
-        });
-        async function installPWA() {
-            if (!deferredPrompt) return;
-            deferredPrompt.prompt();
-            const { outcome } = await deferredPrompt.userChoice;
-            if (outcome === 'accepted') {
-                document.getElementById('install-pwa-btn').style.display = 'none';
-            }
-            deferredPrompt = null;
         }
 
         fetchMapData();
