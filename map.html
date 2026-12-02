@@ -2,8 +2,12 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AWS Monitor Map Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0d6efd">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="./manifest.json">
+    <title>TMD South AWS & Radar Monitor</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         :root {
@@ -29,14 +33,96 @@
         }
 
         body.dark-mode .base-map-tiles,
+        .radar-dark-tiles,
         body.dark-mode .leaflet-control-zoom-in,
         body.dark-mode .leaflet-control-zoom-out,
         body.dark-mode .leaflet-control-attribution {
-            filter: invert(100%) hue-rotate(180deg) brightness(98%) contrast(92%);
+            filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(95%);
         }
 
-        body { font-family: 'Tahoma', sans-serif; margin: 0; padding: 0; display: flex; height: 100vh; overflow: hidden; background: var(--bg-color); color: var(--text-color); transition: all 0.3s; }
-        
+        body { font-family: 'Tahoma', sans-serif; margin: 0; padding: 0; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: var(--bg-color); color: var(--text-color); transition: all 0.3s; }
+
+        #app-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+        }
+        #aws-view {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+        }
+        #radar-view {
+            display: none;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            background: #121212;
+        }
+        #radar-view iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* แถบเมนูสลับหน้าด้านล่างแบบกะทัดรัด (Flexbox ไม่บังเนื้อหา) */
+        #bottom-nav {
+            flex: 0 0 auto;
+            height: 44px;
+            background: var(--card-bg);
+            border-top: 1px solid var(--sidebar-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 4px 10px;
+            box-sizing: border-box;
+            z-index: 2000;
+        }
+        .nav-tab-btn {
+            flex: 1;
+            max-width: 240px;
+            height: 34px;
+            border: none;
+            border-radius: 17px;
+            background: transparent;
+            color: var(--meta-color);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .nav-tab-btn.active {
+            background: #0d6efd;
+            color: #fff;
+            box-shadow: 0 2px 6px rgba(13, 110, 253, 0.35);
+        }
+        #install-pwa-btn {
+            display: none;
+            height: 32px;
+            padding: 0 12px;
+            border: none;
+            border-radius: 16px;
+            background: #198754;
+            color: #fff;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
         #map-container { flex: 7; position: relative; height: 100%; }
         #map { height: 100%; width: 100%; }
         
@@ -226,9 +312,8 @@
 
         /* 📱 ปรับแต่งสำหรับหน้าจอมือถือ: ให้ Sidebar ทั้งแผงเลื่อนขึ้นลงได้ ไม่ล็อก Header ตายตัวจนเบียดรายการสถานี */
         @media (max-width: 768px) {
-            body {
+            #aws-view {
                 flex-direction: column;
-                height: 100dvh;
             }
             #map-container {
                 flex: none;
@@ -359,7 +444,9 @@
     </style>
 </head>
 <body>
-    <div id="map-container">
+    <div id="app-content">
+      <div id="aws-view">
+        <div id="map-container">
         <div id="map"></div>
         <div class="radar-overlay-box" id="radar-ctrl-box">
             <select id="radar-overlay-select" onchange="onRadarOverlayChange()">
@@ -388,6 +475,7 @@
     <div id="sidebar">
         <div class="sidebar-header">
             <h1>Smart AWS Monitor</h1>
+            <h1>Southern-East Coast Meteorological Center</h1>
         </div>
 
         <div class="summary-dashboard">
@@ -432,42 +520,59 @@
         <div id="issue-list">
             <p style="text-align: center; color: var(--meta-color);">กำลังโหลดข้อมูล...</p>
         </div>
+      </div>
+      </div>
+
+      <div id="radar-view">
+        <iframe id="radar-iframe" src="about:blank" title="Radar Dashboard"></iframe>
+      </div>
     </div>
+
+    <nav id="bottom-nav">
+        <button class="nav-tab-btn active" id="tab-aws" onclick="switchAppTab('aws')">📍 สถานีตรวจอากาศ (AWS)</button>
+        <button class="nav-tab-btn" id="tab-radar" onclick="switchAppTab('radar')">📡 สถานะเรดาร์ &amp; ย้อนหลัง</button>
+        <button id="install-pwa-btn" onclick="installPWA()">📲 ติดตั้งแอป</button>
+    </nav>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        // 1. แผนที่คมชัดสูง @2x (ตัวอักษรใหญ่ คมกริบ เหมาะกับดูเรดาร์ในโหมดสว่าง)
-        const hdStreetMap = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png', {
-            attribution: '&copy; OpenStreetMap &copy; CARTO',
-            subdomains: 'abcd',
+        // 1. แผนที่ถนนคมชัดสูง (Google Maps ภาษาไทย ไม่ต้องใช้ API Key)
+        const hdStreetMap = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=th', {
+            attribution: '&copy; Google Maps',
+            maxZoom: 20
+        });
+
+        // 2. แผนที่โหมดมืดแท้ (Google Maps กลับสีเฉพาะแผ่นแผนที่ ไม่กลับสีภาพเรดาร์)
+        const hdDarkMap = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=th', {
+            attribution: '&copy; Google Maps',
+            className: 'radar-dark-tiles',
+            maxZoom: 20
+        });
+
+        // 3. แผนที่ภูมิประเทศ + เทือกเขา (Google Terrain ภาษาไทย)
+        const terrainMap = L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}&hl=th', {
+            attribution: '&copy; Google Maps',
+            maxZoom: 20
+        });
+
+        // 4. แผนที่เส้นชั้นความสูง (OpenTopoMap)
+        const topoMap = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenTopoMap',
+            maxNativeZoom: 16,
             maxZoom: 19
         });
 
-        // 2. แผนที่โหมดมืดแท้ @2x (พื้นหลังเข้มคมชัด ไม่ใช้ฟิลเตอร์กลับสี ทำให้สีเรดาร์สดคมที่สุด)
-        const hdDarkMap = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png', {
-            attribution: '&copy; OpenStreetMap &copy; CARTO',
-            subdomains: 'abcd',
-            maxZoom: 19
-        });
-
-        // 3. แผนที่มาตรฐาน OpenStreetMap
-        const osmMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; OpenStreetMap',
-            className: 'base-map-tiles',
-            maxNativeZoom: 18,
-            maxZoom: 19
-        });
-
-        // 4. ภาพถ่ายดาวเทียมพร้อมชื่อสถานที่ (ซูมลึกได้ชัด ไม่ขึ้นจอเทา)
-        const satelliteMap = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+        // 5. ภาพถ่ายดาวเทียมพร้อมชื่อสถานที่ภาษาไทย
+        const satelliteMap = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}&hl=th', {
             attribution: '&copy; Google Hybrid',
             maxZoom: 20
         });
 
-        // 5. แผนที่ภูมิประเทศและแนวเทือกเขา
-        const topoMap = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; OpenTopoMap',
-            maxNativeZoom: 16,
+        // 6. แผนที่มาตรฐาน OpenStreetMap
+        const osmMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap',
+            className: 'base-map-tiles',
+            maxNativeZoom: 18,
             maxZoom: 19
         });
 
@@ -486,9 +591,10 @@
         const baseMaps = {
             "✨ แผนที่คมชัดสูง (HD)": hdStreetMap,
             "🌑 แผนที่มืดแท้ (Radar Dark)": hdDarkMap,
-            "🗺️ OpenStreetMap ปกติ": osmMap,
+            "⛰️ ภูมิประเทศ + เทือกเขา (HD)": terrainMap,
+            "🧭 เส้นชั้นความสูง (Topo)": topoMap,
             "🛰️ ดาวเทียม + ชื่อสถานที่": satelliteMap,
-            "⛰️ ภูมิประเทศ (เทือกเขา)": topoMap
+            "🗺️ OpenStreetMap ปกติ": osmMap
         };
         L.control.layers(baseMaps).addTo(map);
 
@@ -586,7 +692,9 @@
                             L.tileLayer(`${rvHost}${latestPath}/256/{z}/{x}/{y}/2/1_1.png`, {
                                 opacity: radarOpacity,
                                 maxNativeZoom: 7,
-                                maxZoom: 19,
+                                maxZoom: 20,
+                                zIndex: 500,
+                                pane: 'overlayPane',
                                 interactive: false,
                                 attribution: 'RainViewer'
                             }).addTo(radarLayerGroup);
@@ -895,6 +1003,55 @@
             } catch (error) {
                 console.error("โหลดข้อมูลไม่สำเร็จ:", error);
             }
+        }
+
+        let radarIframeLoaded = false;
+        function switchAppTab(tab) {
+            const awsView = document.getElementById('aws-view');
+            const radarView = document.getElementById('radar-view');
+            const tabAws = document.getElementById('tab-aws');
+            const tabRadar = document.getElementById('tab-radar');
+
+            if (tab === 'radar') {
+                awsView.style.display = 'none';
+                radarView.style.display = 'block';
+                tabAws.classList.remove('active');
+                tabRadar.classList.add('active');
+                if (!radarIframeLoaded) {
+                    document.getElementById('radar-iframe').src = 'https://sira998tt.github.io/radar-dashboard/';
+                    radarIframeLoaded = true;
+                }
+            } else {
+                radarView.style.display = 'none';
+                awsView.style.display = 'flex';
+                tabRadar.classList.remove('active');
+                tabAws.classList.add('active');
+                setTimeout(() => map.invalidateSize(), 150);
+            }
+        }
+
+        // PWA Service Worker & Install Prompt
+        let deferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const btn = document.getElementById('install-pwa-btn');
+            if (btn) btn.style.display = 'inline-flex';
+        });
+
+        async function installPWA() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            const btn = document.getElementById('install-pwa-btn');
+            if (btn) btn.style.display = 'none';
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
         }
 
         fetchMapData();
