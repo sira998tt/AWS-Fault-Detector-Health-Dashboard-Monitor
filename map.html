@@ -7,6 +7,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
     <title>TMD Southern-East Coast AWS & Radar Monitor</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
@@ -61,7 +63,7 @@
             width: 100%;
             height: 100%;
             min-height: 0;
-            background: #121212;
+            background: var(--bg-color);
         }
         #radar-view iframe {
             width: 100%;
@@ -121,6 +123,34 @@
             font-weight: bold;
             cursor: pointer;
             white-space: nowrap;
+        }
+        #btn-web-push {
+            flex: 0 0 auto;
+            height: 32px;
+            min-width: 38px;
+            padding: 0 10px;
+            border: 1px solid var(--sidebar-border);
+            border-radius: 16px;
+            background: var(--bg-color);
+            color: var(--text-color);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        #btn-web-push:hover {
+            filter: brightness(0.95);
+        }
+        #btn-web-push.subscribed {
+            background: #198754;
+            border-color: #198754;
+            color: #fff;
         }
 
         #map-container { flex: 7; position: relative; height: 100%; }
@@ -531,6 +561,7 @@
     <nav id="bottom-nav">
         <button class="nav-tab-btn active" id="tab-aws" onclick="switchAppTab('aws')">📍 สถานีตรวจอากาศ (AWS)</button>
         <button class="nav-tab-btn" id="tab-radar" onclick="switchAppTab('radar')">📡 สถานะเรดาร์ &amp; ย้อนหลัง</button>
+        <button id="btn-web-push" onclick="enableWebPush()" title="เปิดรับแจ้งเตือนบนมือถือ (แม้ปิดหน้าจอ)">🔔</button>
         <button id="install-pwa-btn" onclick="installPWA()">📲 ติดตั้งแอป</button>
     </nav>
 
@@ -580,6 +611,8 @@
         if (initialIsDark) {
             document.body.classList.add('dark-mode');
             document.querySelector('.theme-toggle').innerHTML = '☀️ โหมดสว่าง';
+            const metaTheme = document.querySelector('meta[name="theme-color"]');
+            if (metaTheme) metaTheme.setAttribute('content', '#212529');
         }
 
         const map = L.map('map', {
@@ -598,11 +631,27 @@
         };
         L.control.layers(baseMaps).addTo(map);
 
-        function toggleTheme() {
-            document.body.classList.toggle('dark-mode');
-            const isDark = document.body.classList.contains('dark-mode');
+        function getCurrentTheme() {
+            return document.body.classList.contains('dark-mode') ? 'dark' : 'light';
+        }
+
+        function syncThemeToRadarIframe() {
+            const iframe = document.getElementById('radar-iframe');
+            if (iframe && iframe.contentWindow) {
+                iframe.contentWindow.postMessage({
+                    type: 'SET_THEME',
+                    theme: getCurrentTheme()
+                }, '*');
+            }
+        }
+
+        function applyTheme(isDark, syncIframe = true) {
+            document.body.classList.toggle('dark-mode', isDark);
             localStorage.setItem('theme', isDark ? 'dark' : 'light');
             document.querySelector('.theme-toggle').innerHTML = isDark ? '☀️ โหมดสว่าง' : '🌙 โหมดมืด';
+
+            const metaTheme = document.querySelector('meta[name="theme-color"]');
+            if (metaTheme) metaTheme.setAttribute('content', isDark ? '#212529' : '#0d6efd');
 
             // สลับระหว่างแผนที่ HD สว่าง กับ Radar Dark @2x อัตโนมัติ (หากไม่ได้เปิดดาวเทียม/ภูมิประเทศค้างไว้)
             if (isDark && map.hasLayer(hdStreetMap)) {
@@ -612,7 +661,26 @@
                 map.removeLayer(hdDarkMap);
                 hdStreetMap.addTo(map);
             }
+
+            if (syncIframe) {
+                syncThemeToRadarIframe();
+            }
         }
+
+        function toggleTheme(fromIframe = false) {
+            const nextIsDark = !document.body.classList.contains('dark-mode');
+            applyTheme(nextIsDark, !fromIframe);
+        }
+
+        // รับคำสั่งเปลี่ยนธีมกลับจากหน้าเรดาร์ (iframe) เพื่อให้แถบด้านล่างและหน้า AWS เปลี่ยนสีตามทันที
+        window.addEventListener('message', (event) => {
+            if (!event.data || event.data.type !== 'THEME_CHANGED') return;
+            const wantDark = event.data.theme === 'dark';
+            const isDark = document.body.classList.contains('dark-mode');
+            if (wantDark !== isDark) {
+                applyTheme(wantDark, false);
+            }
+        });
 
         let radarLayerGroup = L.layerGroup().addTo(map);
         let markersLayer = L.layerGroup().addTo(map);
@@ -1017,9 +1085,13 @@
                 radarView.style.display = 'block';
                 tabAws.classList.remove('active');
                 tabRadar.classList.add('active');
+                const iframe = document.getElementById('radar-iframe');
                 if (!radarIframeLoaded) {
-                    document.getElementById('radar-iframe').src = 'https://sira998tt.github.io/radar-dashboard/';
+                    iframe.onload = () => syncThemeToRadarIframe();
+                    iframe.src = `https://sira998tt.github.io/radar-dashboard/?theme=${getCurrentTheme()}`;
                     radarIframeLoaded = true;
+                } else {
+                    syncThemeToRadarIframe();
                 }
             } else {
                 radarView.style.display = 'none';
@@ -1027,6 +1099,90 @@
                 tabRadar.classList.remove('active');
                 tabAws.classList.add('active');
                 setTimeout(() => map.invalidateSize(), 150);
+            }
+        }
+
+        // 🔔 ระบบ Web Push Notification (แจ้งเตือนบน Android/Windows/iOS แม้ปิดแอปหรือล็อกหน้าจอ)
+        function urlBase64ToUint8Array(base64String) {
+            const padding = '='.repeat((4 - base64String.length % 4) % 4);
+            const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+            const rawData = window.atob(base64);
+            return Uint8Array.from([...rawData].map(c => c.charCodeAt(0)));
+        }
+
+        function updatePushButtonUI(subscribed) {
+            const btn = document.getElementById('btn-web-push');
+            if (!btn) return;
+            if (subscribed) {
+                btn.classList.add('subscribed');
+                btn.textContent = '🔔✓';
+                btn.title = 'เปิดแจ้งเตือนบนมือถือแล้ว (กดเพื่อซิงค์ซ้ำ)';
+            } else {
+                btn.classList.remove('subscribed');
+                btn.textContent = '🔔';
+                btn.title = 'เปิดรับแจ้งเตือนบนมือถือ (แม้ปิดหน้าจอ)';
+            }
+        }
+
+        async function checkExistingPushSubscription() {
+            if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+            if (Notification.permission !== 'granted') return;
+            try {
+                const reg = await navigator.serviceWorker.ready;
+                const sub = await reg.pushManager.getSubscription();
+                updatePushButtonUI(Boolean(sub));
+            } catch (_) {}
+        }
+
+        async function enableWebPush() {
+            const btn = document.getElementById('btn-web-push');
+            if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+                return alert('เบราว์เซอร์นี้ไม่รองรับ Web Push (หากใช้ iPhone กรุณาติดตั้งลงหน้าจอโฮมผ่าน Safari ก่อนครับ)');
+            }
+            try {
+                btn.disabled = true;
+                btn.textContent = '⏳';
+
+                const permission = await Notification.requestPermission();
+                if (permission !== 'granted') {
+                    btn.disabled = false;
+                    updatePushButtonUI(false);
+                    return alert('กรุณากดอนุญาต (Allow) การแจ้งเตือนก่อนครับ');
+                }
+
+                if (!radarTunnelUrl && typeof syncRadarTunnelUrl === 'function') {
+                    await syncRadarTunnelUrl();
+                }
+                if (!radarTunnelUrl) throw new Error('ยังเชื่อมต่อเซิร์ฟเวอร์เรดาร์ไม่ได้ กรุณาลองใหม่สักครู่');
+
+                const keyRes = await fetch(`${radarTunnelUrl}/api/push/public-key?t=${Date.now()}`, { cache: 'no-store' });
+                if (!keyRes.ok) throw new Error('เซิร์ฟเวอร์ยังไม่รองรับ /api/push/public-key (กรุณาอัปเดต radar_monitor.py ก่อน)');
+                const { publicKey } = await keyRes.json();
+                if (!publicKey) throw new Error('เซิร์ฟเวอร์ยังไม่ได้ตั้งค่า VAPID_PUBLIC_KEY ใน .env');
+
+                const reg = await navigator.serviceWorker.ready;
+                let sub = await reg.pushManager.getSubscription();
+                if (!sub) {
+                    sub = await reg.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: urlBase64ToUint8Array(publicKey)
+                    });
+                }
+
+                const saveRes = await fetch(`${radarTunnelUrl}/api/push/subscribe`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(sub)
+                });
+                if (!saveRes.ok) throw new Error('บันทึกข้อมูลเครื่องไปยังเซิร์ฟเวอร์ไม่สำเร็จ');
+
+                updatePushButtonUI(true);
+                btn.disabled = false;
+                alert('✅ เปิดรับแจ้งเตือนบนเครื่องนี้เรียบร้อยแล้ว (แจ้งเตือนได้แม้ปิดแอปหรือล็อกหน้าจอ)');
+            } catch (err) {
+                alert('❌ เปิดแจ้งเตือนไม่สำเร็จ: ' + err.message);
+                btn.disabled = false;
+                checkExistingPushSubscription();
             }
         }
 
@@ -1050,7 +1206,9 @@
 
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
+                navigator.serviceWorker.register('./sw.js')
+                    .then(() => checkExistingPushSubscription())
+                    .catch(() => {});
             });
         }
 

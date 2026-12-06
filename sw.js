@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tmd-monitor-pwa-v1';
+const CACHE_NAME = 'tmd-monitor-pwa-v2';
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();
@@ -9,8 +9,59 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-    // Network-first strategy for live meteorological data
     event.respondWith(
         fetch(event.request).catch(() => caches.match(event.request))
+    );
+});
+
+// รับสัญญาณ Web Push จาก radar_monitor.py แม้ปิดแอปหรือล็อกหน้าจอ
+self.addEventListener('push', (event) => {
+    let data = {
+        title: 'TMD Monitor',
+        body: 'ตรวจพบการเปลี่ยนแปลงสถานะเรดาร์',
+        url: './'
+    };
+    if (event.data) {
+        try {
+            data = Object.assign(data, event.data.json());
+        } catch (e) {
+            data.body = event.data.text();
+        }
+    }
+
+    const options = {
+        body: data.body,
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+        vibrate: [250, 100, 250],
+        tag: data.tag || 'tmd-radar-alert',
+        renotify: true,
+        data: { url: data.url || './' }
+    };
+
+    if (data.image) {
+        options.image = data.image;
+    }
+
+    event.waitUntil(
+        self.registration.showNotification(data.title, options)
+    );
+});
+
+// เมื่อแตะที่การ์ดแจ้งเตือนบนหน้าจอล็อก ให้เปิดแอปขึ้นมา
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const targetUrl = (event.notification.data && event.notification.data.url) || './';
+    event.waitUntil(
+        clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+            for (const client of windowClients) {
+                if (client.url.includes('AWS-Fault-Detector') && 'focus' in client) {
+                    return client.focus();
+                }
+            }
+            if (clients.openWindow) {
+                return clients.openWindow(targetUrl);
+            }
+        })
     );
 });
