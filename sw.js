@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tmd-monitor-pwa-v2';
+const CACHE_NAME = 'tmd-monitor-pwa-v3';
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();
@@ -32,7 +32,7 @@ self.addEventListener('push', (event) => {
     const options = {
         body: data.body,
         icon: './icon-192.png',
-        badge: './icon-192.png',
+        badge: './badge-icon.png',
         vibrate: [250, 100, 250],
         tag: data.tag || 'tmd-radar-alert',
         renotify: true,
