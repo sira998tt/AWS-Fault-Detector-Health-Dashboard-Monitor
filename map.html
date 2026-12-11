@@ -358,6 +358,13 @@
             transition: filter 0.2s, transform 0.15s;
         }
         .audit-open-btn:hover { filter: brightness(0.92); transform: scale(1.03); }
+        .audit-open-btn.drift-btn { background: #6f42c1; }
+        .title-action-btns {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
 
         /* 🌧️ หน้าต่าง Modal ตรวจคัดกรองถังน้ำฝน AWS + Gemini AI */
         .audit-modal-overlay {
@@ -793,7 +800,10 @@
                 <span id="list-heading-text">⚠️ สถานีที่ต้องเฝ้าระวัง</span>
                 <small id="list-count-badge" style="font-size: 12px; color: var(--meta-color); font-weight: normal;"></small>
             </span>
-            <button type="button" class="audit-open-btn" onclick="openAuditModal()" title="ตรวจคัดกรองถังน้ำฝนเทียบภาพเรดาร์ + AI">🌧️ ตรวจถังฝน</button>
+            <span class="title-action-btns">
+                <button type="button" class="audit-open-btn" onclick="openAuditModal()" title="ตรวจคัดกรองถังน้ำฝนเทียบภาพเรดาร์ + AI">🌧️ ตรวจถังฝน</button>
+                <button type="button" class="audit-open-btn drift-btn" onclick="openDriftModal()" title="ตรวจจับเซ็นเซอร์ความกดอากาศ/อุณหภูมิเพี้ยนสะสม + AI">🩺 ค่าเพี้ยน</button>
+            </span>
         </h2>
         <div id="issue-list">
             <p style="text-align: center; color: var(--meta-color);">กำลังโหลดข้อมูล...</p>
@@ -870,6 +880,69 @@
             <div class="audit-ai-card" id="auditAiCard" style="display:none;">
                 <div class="audit-ai-title">🤖 AI วิเคราะห์และจัดลำดับคิวซ่อมถังฝน (Gemini)</div>
                 <div class="audit-ai-body" id="auditAiBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🩺 หน้าต่าง Modal ตรวจจับเซ็นเซอร์ค่าเพี้ยนสะสม AWS + Gemini AI -->
+    <div class="audit-modal-overlay" id="driftModal">
+        <div class="audit-modal-box">
+            <div class="audit-modal-header">
+                <h3>🩺 ตรวจจับเซ็นเซอร์ค่าเพี้ยนสะสม AWS (QFF &amp; Temp)</h3>
+                <button type="button" class="audit-modal-close" onclick="closeDriftModal()">✕</button>
+            </div>
+
+            <div class="audit-toolbar">
+                <div class="audit-toolbar-group">
+                    <label style="font-size:13px; font-weight:bold;">📅 ย้อนหลัง:</label>
+                    <select id="driftDaysSelect">
+                        <option value="7" selected>7 วัน</option>
+                        <option value="14">14 วัน</option>
+                        <option value="30">30 วัน</option>
+                    </select>
+                </div>
+                <div class="audit-toolbar-group">
+                    <input type="password" id="driftPinInput" class="audit-pin-input" placeholder="รหัส PIN ช่าง" autocomplete="off" />
+                    <button type="button" class="audit-btn primary" id="driftRunBtn" onclick="triggerAwsDriftRun()">🚀 สั่งตรวจใหม่</button>
+                </div>
+            </div>
+
+            <div class="audit-status-bar" id="driftStatusBar"></div>
+
+            <div class="audit-stats-row">
+                <div class="audit-stat-pill"><small>ประเมินทั้งหมด</small><strong id="driftStatTotal">-</strong></div>
+                <div class="audit-stat-pill"><small>🟢 ปกติ</small><strong id="driftStatNormal" style="color:#28a745;">-</strong></div>
+                <div class="audit-stat-pill"><small>⚠️ พบค่าเพี้ยน</small><strong id="driftStatFlagged" style="color:#dc3545;">-</strong></div>
+                <div class="audit-stat-pill"><small>➖ ออฟไลน์/ไม่พอ</small><strong id="driftStatNoData" style="color:var(--meta-color);">-</strong></div>
+            </div>
+
+            <div class="audit-meta-row">
+                <span id="driftMetaText">กำลังโหลดผลตรวจล่าสุด...</span>
+                <a id="driftCsvBtn" href="#" download class="audit-btn" style="display:none;">📥 ดาวน์โหลด CSV</a>
+            </div>
+
+            <div class="audit-section-title" id="driftFlaggedHeading">🚨 สถานีที่ตรวจพบเซ็นเซอร์เพี้ยน (คลิกแถวเพื่อซูมแผนที่)</div>
+            <div class="audit-table-wrap" id="driftTableWrap">
+                <table class="audit-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>ชื่อสถานี (คลิกเพื่อซูมแผนที่)</th>
+                            <th>ความสูง</th>
+                            <th>QFF Bias</th>
+                            <th>Temp Bias</th>
+                            <th>สถานะ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="driftFlaggedTbody">
+                        <tr><td colspan="6" style="text-align:center; color:var(--meta-color);">กำลังโหลดข้อมูล...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="audit-ai-card" id="driftAiCard" style="display:none;">
+                <div class="audit-ai-title">🤖 AI วิเคราะห์คิวสอบเทียบเซ็นเซอร์เพี้ยน (Gemini)</div>
+                <div class="audit-ai-body" id="driftAiBody"></div>
             </div>
         </div>
     </div>
@@ -1284,7 +1357,8 @@
                 const windStr = (stn.wind !== null && stn.wind !== undefined) ? `${stn.wind} knot` : '-';
                 const wdirCompass = degToCompass(stn.wind_dir);
                 const wdirStr = (stn.wind_dir !== null && stn.wind_dir !== undefined) ? `${stn.wind_dir}° ${wdirCompass ? '(' + wdirCompass + ')' : ''}`.trim() : '-';
-                const presStr = (stn.pressure !== null && stn.pressure !== undefined) ? `${stn.pressure} hPa` : '-';
+                const qffPart = (stn.qff !== null && stn.qff !== undefined) ? ` (QFF ${stn.qff})` : '';
+                const presStr = (stn.pressure !== null && stn.pressure !== undefined) ? `${stn.pressure} hPa${qffPart}` : '-';
                 // 📌 ซ่อนทัศนวิสัยที่เป็น 0 m (แสดงเฉพาะสถานีที่มีค่า > 0 เท่านั้น)
                 const visLine = (stn.vis !== null && stn.vis !== undefined && Number(stn.vis) > 0) ? `<br>👁 <b>ทัศนวิสัย:</b> ${stn.vis} m` : '';
                 const timeStr = stn.updated_at ? `<br><small style="color:#777;">🕒 ข้อมูลเวลา: ${stn.updated_at}</small>` : '';
@@ -1337,7 +1411,7 @@
                     const tempTag = (stn.temp !== null && stn.temp !== undefined) ? `<span>🌡 ${stn.temp}°C</span>` : '';
                     const rhTag = (stn.rh !== null && stn.rh !== undefined) ? `<span>💧 ${stn.rh}%</span>` : '';
                     const rainTag = (stn.rain !== null && stn.rain !== undefined) ? `<span>🌧 ${stn.rain} mm</span>` : '';
-                    const presTag = (stn.pressure !== null && stn.pressure !== undefined) ? `<span>🧭 ${stn.pressure} hPa</span>` : '';
+                    const presTag = (stn.pressure !== null && stn.pressure !== undefined) ? `<span>🧭 ${stn.pressure}${(stn.qff !== null && stn.qff !== undefined) ? ' (QFF ' + stn.qff + ')' : ''} hPa</span>` : '';
                     const windTag = (stn.wind !== null && stn.wind !== undefined) ? `<span>💨 ${stn.wind} kt</span>` : '';
                     const wdirTag = (stn.wind_dir !== null && stn.wind_dir !== undefined) ? `<span>🚩 ${stn.wind_dir}°</span>` : '';
 
@@ -1805,6 +1879,269 @@
                 runBtn.disabled = false;
                 runBtn.textContent = '🚀 สั่งตรวจใหม่';
                 setAuditStatus('❌ เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่', true);
+            }
+        }
+
+        // -----------------------------------------
+        // 🩺 ระบบดูและสั่งตรวจจับเซ็นเซอร์ค่าเพี้ยนสะสม AWS + Gemini AI จากหน้าเว็บ
+        // -----------------------------------------
+        let driftPollTimer = null;
+        let driftPinRequired = false;
+
+        function setDriftStatus(msg, isError = false) {
+            const bar = document.getElementById('driftStatusBar');
+            if (!msg) {
+                bar.style.display = 'none';
+                bar.textContent = '';
+                bar.classList.remove('error');
+                return;
+            }
+            bar.style.display = 'block';
+            bar.textContent = msg;
+            bar.classList.toggle('error', isError);
+        }
+
+        function stopDriftPolling() {
+            if (driftPollTimer) {
+                clearInterval(driftPollTimer);
+                driftPollTimer = null;
+            }
+        }
+
+        function focusStationByIdFromDrift(stnId) {
+            const target = allStationsData.find(s => String(s.id) === String(stnId));
+            closeDriftModal();
+            if (target) {
+                if (!stationMarkers[target.id]) {
+                    currentFilter = 'all';
+                    updateFilterUI();
+                    renderMapAndSidebar();
+                }
+                focusStation(Number(target.lat), Number(target.lon), target.id);
+            }
+        }
+
+        function updateDriftJobUI(job) {
+            const runBtn = document.getElementById('driftRunBtn');
+            const pinInput = document.getElementById('driftPinInput');
+            if (typeof job?.pin_required === 'boolean') {
+                driftPinRequired = job.pin_required;
+            }
+            pinInput.style.display = driftPinRequired ? 'inline-block' : 'none';
+
+            if (job && job.running) {
+                runBtn.disabled = true;
+                runBtn.textContent = '⏳ กำลังตรวจ...';
+                setDriftStatus(`⏳ กำลังดึงข้อมูลความกดอากาศ (QFF) และอุณหภูมิก่อนรุ่งสาง ย้อนหลัง ${job.days || 7} วัน (ใช้เวลาประมาณ 1-2 นาที)...`);
+            } else {
+                runBtn.disabled = false;
+                runBtn.textContent = '🚀 สั่งตรวจใหม่';
+            }
+        }
+
+        async function openDriftModal() {
+            stopDriftPolling();
+            const savedPin = localStorage.getItem('radarAdminPin') || '';
+            document.getElementById('driftPinInput').value = savedPin;
+            const modalEl = document.getElementById('driftModal');
+            modalEl.classList.add('active');
+            const boxEl = modalEl.querySelector('.audit-modal-box');
+            if (boxEl) boxEl.scrollTop = 0;
+            await loadLatestAwsDriftReport();
+        }
+
+        function closeDriftModal() {
+            stopDriftPolling();
+            document.getElementById('driftModal').classList.remove('active');
+        }
+
+        async function loadLatestAwsDriftReport(retried = false) {
+            setDriftStatus('');
+            document.getElementById('driftMetaText').textContent = 'กำลังโหลดผลตรวจล่าสุด...';
+
+            if (!radarTunnelUrl) {
+                await syncRadarTunnelUrl();
+            }
+            if (!radarTunnelUrl) {
+                document.getElementById('driftMetaText').textContent = '⚠️ ยังเชื่อมต่อเซิร์ฟเวอร์คลังภาพไม่ได้';
+                document.getElementById('driftFlaggedTbody').innerHTML =
+                    '<tr><td colspan="6" style="text-align:center; color:#dc3545;">⚠️ ไม่สามารถเชื่อมต่อ Cloudflare Tunnel ได้ในขณะนี้</td></tr>';
+                return;
+            }
+
+            try {
+                const ctrl = new AbortController();
+                const tid = setTimeout(() => ctrl.abort(), 7000);
+                const res = await fetch(`${radarTunnelUrl}/api/aws/drift/latest?t=${Date.now()}`, { signal: ctrl.signal, cache: 'no-store' });
+                clearTimeout(tid);
+                if (!res.ok) throw new Error('API Error');
+                const data = await res.json();
+
+                driftPinRequired = Boolean(data.pin_required);
+                updateDriftJobUI(data.job || {});
+
+                if (data.job && data.job.running) {
+                    startDriftPolling();
+                } else if (data.job && data.job.error) {
+                    setDriftStatus(`❌ การตรวจรอบล่าสุดไม่สำเร็จ: ${data.job.error}`, true);
+                }
+
+                const tbody = document.getElementById('driftFlaggedTbody');
+                const csvBtn = document.getElementById('driftCsvBtn');
+                const aiCard = document.getElementById('driftAiCard');
+
+                if (!data.has_report || !data.report) {
+                    document.getElementById('driftStatTotal').textContent = '-';
+                    document.getElementById('driftStatNormal').textContent = '-';
+                    document.getElementById('driftStatFlagged').textContent = '-';
+                    document.getElementById('driftStatNoData').textContent = '-';
+                    document.getElementById('driftMetaText').textContent = 'ยังไม่มีประวัติการตรวจจับเซ็นเซอร์เพี้ยน';
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--meta-color);">กดปุ่ม "🚀 สั่งตรวจใหม่" ด้านบนเพื่อเริ่มตรวจจับเซ็นเซอร์เพี้ยนครับ</td></tr>';
+                    csvBtn.style.display = 'none';
+                    aiCard.style.display = 'none';
+                    return;
+                }
+
+                const rep = data.report;
+                if (rep.days) {
+                    const dSel = document.getElementById('driftDaysSelect');
+                    if (Array.from(dSel.options).some(o => Number(o.value) === Number(rep.days))) {
+                        dSel.value = String(rep.days);
+                    }
+                }
+                document.getElementById('driftStatTotal').textContent = rep.total_count ?? '-';
+                document.getElementById('driftStatNormal').textContent = rep.normal_count ?? '-';
+                document.getElementById('driftStatFlagged').textContent = rep.flagged_count ?? '-';
+                document.getElementById('driftStatNoData').textContent = rep.nodata_count ?? '-';
+
+                const srcLabel = rep.source === 'telegram' ? 'Telegram' : (rep.source === 'web' ? 'หน้าเว็บ' : 'คลังรายงาน');
+                document.getElementById('driftMetaText').textContent =
+                    `🕒 อัปเดตล่าสุด: ${rep.updated_at || '-'} | ย้อนหลัง: ${rep.days || 7} วัน | สั่งจาก: ${srcLabel}`;
+
+                if (rep.csv_url) {
+                    csvBtn.href = `${radarTunnelUrl}${rep.csv_url}&t=${Date.now()}`;
+                    csvBtn.download = rep.csv_file || 'aws_sensor_drift.csv';
+                    csvBtn.style.display = 'inline-flex';
+                } else {
+                    csvBtn.style.display = 'none';
+                }
+
+                const flagged = rep.flagged_rows || [];
+                if (flagged.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#28a745; font-weight:bold;">✨ ไม่พบสถานีที่มีเซ็นเซอร์ความกดอากาศหรืออุณหภูมิเพี้ยนเกินเกณฑ์ครับ</td></tr>';
+                } else {
+                    tbody.innerHTML = flagged.map(r => `
+                        <tr onclick="focusStationByIdFromDrift('${escapeHtml(r.id)}')" title="คลิกเพื่อซูมไปยังสถานีนี้บนแผนที่">
+                            <td><b>${escapeHtml(r.id)}</b></td>
+                            <td>${escapeHtml(r.name)}</td>
+                            <td>${escapeHtml(r.alt)} m</td>
+                            <td>${r.qff_bias ? escapeHtml(r.qff_bias) + ' hPa' : '-'}</td>
+                            <td>${r.temp_bias ? escapeHtml(r.temp_bias) + ' °C' : '-'}</td>
+                            <td>${escapeHtml(r.status)}</td>
+                        </tr>
+                    `).join('');
+                }
+
+                if (rep.ai_analysis && rep.ai_analysis.trim()) {
+                    document.getElementById('driftAiBody').textContent = rep.ai_analysis.trim();
+                    aiCard.style.display = 'block';
+                } else {
+                    aiCard.style.display = 'none';
+                }
+            } catch (e) {
+                if (!retried) {
+                    radarTunnelUrl = "";
+                    await syncRadarTunnelUrl();
+                    if (radarTunnelUrl) return await loadLatestAwsDriftReport(true);
+                }
+                document.getElementById('driftMetaText').textContent = 'เชื่อมต่อไม่ได้';
+                document.getElementById('driftFlaggedTbody').innerHTML =
+                    '<tr><td colspan="6" style="text-align:center; color:#dc3545;">⚠️ เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ (กรุณาอัปเดต radar_monitor.py เป็น v10.12.0 ก่อนครับ)</td></tr>';
+            }
+        }
+
+        function startDriftPolling() {
+            stopDriftPolling();
+            driftPollTimer = setInterval(async () => {
+                if (!radarTunnelUrl) return;
+                try {
+                    const res = await fetch(`${radarTunnelUrl}/api/aws/drift/status?t=${Date.now()}`, { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const job = data.job || {};
+                    updateDriftJobUI(job);
+                    if (!job.running) {
+                        stopDriftPolling();
+                        if (job.error) {
+                            setDriftStatus(`❌ ตรวจจับค่าเพี้ยนไม่สำเร็จ: ${job.error}`, true);
+                        } else {
+                            setDriftStatus('✅ ตรวจจับค่าเพี้ยนเสร็จสมบูรณ์ กำลังอัปเดตผลลัพธ์และบทวิเคราะห์ AI...');
+                            await loadLatestAwsDriftReport();
+                            setDriftStatus('');
+                        }
+                    }
+                } catch (_) {}
+            }, 3000);
+        }
+
+        async function triggerAwsDriftRun() {
+            if (!radarTunnelUrl) {
+                await syncRadarTunnelUrl();
+            }
+            if (!radarTunnelUrl) {
+                setDriftStatus('❌ ยังไม่ได้เชื่อมต่อเซิร์ฟเวอร์ (Cloudflare Tunnel)', true);
+                return;
+            }
+
+            const days = parseInt(document.getElementById('driftDaysSelect').value, 10) || 7;
+            const pinVal = document.getElementById('driftPinInput').value.trim();
+
+            if (driftPinRequired && !pinVal) {
+                setDriftStatus('🔒 กรุณากรอกรหัส PIN ช่างก่อนสั่งตรวจครับ', true);
+                document.getElementById('driftPinInput').focus();
+                return;
+            }
+            if (pinVal) {
+                localStorage.setItem('radarAdminPin', pinVal);
+            }
+
+            const runBtn = document.getElementById('driftRunBtn');
+            runBtn.disabled = true;
+            runBtn.textContent = '⏳ กำลังส่งคำสั่ง...';
+            setDriftStatus(`⏳ กำลังส่งคำสั่งตรวจจับเซ็นเซอร์ค่าเพี้ยนย้อนหลัง ${days} วัน...`);
+
+            try {
+                const res = await fetch(`${radarTunnelUrl}/api/aws/drift/run`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ days: days, pin: pinVal })
+                });
+                const data = await res.json().catch(() => ({}));
+
+                if (res.status === 403) {
+                    runBtn.disabled = false;
+                    runBtn.textContent = '🚀 สั่งตรวจใหม่';
+                    setDriftStatus('🔒 รหัส PIN ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง', true);
+                    return;
+                }
+                if (res.status === 409) {
+                    updateDriftJobUI(data.job || { running: true, days: days });
+                    startDriftPolling();
+                    return;
+                }
+                if (!res.ok || !data.ok) {
+                    runBtn.disabled = false;
+                    runBtn.textContent = '🚀 สั่งตรวจใหม่';
+                    setDriftStatus(`❌ สั่งตรวจไม่สำเร็จ: ${data.error || 'Server error'}`, true);
+                    return;
+                }
+
+                updateDriftJobUI(data.job || { running: true, days: days });
+                startDriftPolling();
+            } catch (e) {
+                runBtn.disabled = false;
+                runBtn.textContent = '🚀 สั่งตรวจใหม่';
+                setDriftStatus('❌ เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่', true);
             }
         }
 
