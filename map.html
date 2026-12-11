@@ -388,6 +388,21 @@
             overflow-y: auto;
             box-sizing: border-box;
         }
+        .audit-modal-box > * {
+            flex-shrink: 0;
+        }
+        .audit-section-title {
+            font-size: 13.5px;
+            font-weight: bold;
+            color: #dc3545;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 2px;
+        }
+        body.dark-mode .audit-section-title {
+            color: #ff6b6b;
+        }
         .audit-modal-header {
             display: flex;
             justify-content: space-between;
@@ -828,6 +843,7 @@
                 <a id="auditCsvBtn" href="#" download class="audit-btn" style="display:none;">📥 ดาวน์โหลด CSV</a>
             </div>
 
+            <div class="audit-section-title" id="auditFlaggedHeading">🚨 สถานีที่ต้องตรวจสอบเร่งด่วน (คลิกแถวเพื่อซูมแผนที่)</div>
             <div class="audit-table-wrap" id="auditTableWrap">
                 <table class="audit-table">
                     <thead>
@@ -1574,7 +1590,10 @@
             stopAuditPolling();
             const savedPin = localStorage.getItem('radarAdminPin') || '';
             document.getElementById('auditPinInput').value = savedPin;
-            document.getElementById('auditModal').classList.add('active');
+            const modalEl = document.getElementById('auditModal');
+            modalEl.classList.add('active');
+            const boxEl = modalEl.querySelector('.audit-modal-box');
+            if (boxEl) boxEl.scrollTop = 0;
             await loadLatestAwsAuditReport();
         }
 
@@ -1633,6 +1652,12 @@
                 }
 
                 const rep = data.report;
+                if (rep.days) {
+                    const dSel = document.getElementById('auditDaysSelect');
+                    if (Array.from(dSel.options).some(o => Number(o.value) === Number(rep.days))) {
+                        dSel.value = String(rep.days);
+                    }
+                }
                 document.getElementById('auditStatTotal').textContent = rep.total_count ?? '-';
                 document.getElementById('auditStatNormal').textContent = rep.normal_count ?? '-';
                 document.getElementById('auditStatFlagged').textContent = rep.flagged_count ?? '-';
