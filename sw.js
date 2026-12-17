@@ -1,11 +1,15 @@
-const CACHE_NAME = 'tmd-monitor-pwa-v3';
+const CACHE_NAME = 'tmd-monitor-pwa-v4';
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-    event.waitUntil(clients.claim());
+    event.waitUntil(
+        caches.keys().then((keys) =>
+            Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+        ).then(() => clients.claim())
+    );
 });
 
 self.addEventListener('fetch', (event) => {
@@ -29,11 +33,18 @@ self.addEventListener('push', (event) => {
         }
     }
 
+    const isRecovery = (data.title && (data.title.includes('ปกติแล้ว') || data.title.includes('หมดเวลา')));
+    const vibratePattern = isRecovery
+        ? [200, 100, 200]
+        : [500, 150, 500, 150, 500, 150, 800];
+
     const options = {
         body: data.body,
         icon: './icon-192.png',
         badge: './badge-icon.png',
-        vibrate: [250, 100, 250],
+        vibrate: vibratePattern,
+        silent: false,
+        requireInteraction: !isRecovery,
         tag: data.tag || 'tmd-radar-alert',
         renotify: true,
         data: { url: data.url || './' }
