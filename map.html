@@ -175,17 +175,21 @@
 
         .theme-toggle {
             position: absolute; top: 20px; right: 20px;
+            height: 36px; box-sizing: border-box;
+            display: inline-flex; align-items: center; justify-content: center;
             z-index: 1000; background: var(--card-bg); color: var(--text-color);
-            border: 1px solid var(--sidebar-border); padding: 8px 15px;
+            border: 1px solid var(--sidebar-border); padding: 0 14px;
             border-radius: 20px; cursor: pointer; font-family: inherit;
+            font-size: 13px; font-weight: bold; line-height: 1; white-space: nowrap;
             box-shadow: 0 2px 5px rgba(0,0,0,0.2); transition: all 0.3s;
         }
         .theme-toggle:hover { filter: brightness(0.9); }
 
         .radar-overlay-box {
             position: absolute; top: 20px; left: 55px; z-index: 1000;
+            min-height: 36px; box-sizing: border-box;
             background: var(--card-bg); color: var(--text-color);
-            border: 1px solid var(--sidebar-border); padding: 6px 12px;
+            border: 1px solid var(--sidebar-border); padding: 0 12px;
             border-radius: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.25);
             display: flex; align-items: center; gap: 8px;
         }
@@ -198,30 +202,38 @@
         }
         
         .history-map-btn {
-            position: absolute; top: 20px; right: 256px;
+            position: absolute; top: 20px; right: 140px;
+            height: 36px; box-sizing: border-box;
+            display: inline-flex; align-items: center; justify-content: center;
             z-index: 1000; background: linear-gradient(135deg, #0d6efd, #6f42c1); color: #ffffff;
-            border: 1px solid rgba(255,255,255,0.2); padding: 8px 14px;
-            border-radius: 20px; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: bold;
+            border: 1px solid rgba(255,255,255,0.2); padding: 0 14px;
+            border-radius: 20px; cursor: pointer; font-family: inherit;
+            font-size: 13px; font-weight: bold; line-height: 1; white-space: nowrap;
             box-shadow: 0 2px 6px rgba(0,0,0,0.28); transition: all 0.25s;
         }
         .history-map-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
 
+        .leaflet-top.leaflet-right {
+            z-index: 1050 !important;
+        }
         .leaflet-control-layers {
             margin-top: 20px !important;
-            margin-right: 142px !important;
+            margin-right: 268px !important;
             background: var(--card-bg) !important;
             color: var(--text-color) !important;
             border: 1px solid var(--sidebar-border) !important;
             border-radius: 20px !important;
             box-shadow: 0 2px 5px rgba(0,0,0,0.2) !important;
+            box-sizing: border-box;
             transition: all 0.2s ease;
         }
         .leaflet-control-layers-toggle {
             background-image: none !important;
             background-color: transparent !important;
             width: auto !important;
-            height: auto !important;
-            padding: 8px 14px !important;
+            height: 34px !important;
+            box-sizing: border-box;
+            padding: 0 14px !important;
             display: inline-flex !important;
             align-items: center;
             justify-content: center;
@@ -229,7 +241,7 @@
             font-family: 'Tahoma', sans-serif !important;
             font-size: 13px !important;
             font-weight: bold !important;
-            line-height: 1.2 !important;
+            line-height: 1 !important;
             text-decoration: none !important;
             border-radius: 20px !important;
             white-space: nowrap;
@@ -798,7 +810,8 @@
             .theme-toggle {
                 top: 8px;
                 right: 8px;
-                padding: 5px 9px;
+                height: 28px;
+                padding: 0 10px;
                 font-size: 11px;
                 white-space: nowrap;
                 box-sizing: border-box;
@@ -807,13 +820,15 @@
                 top: auto;
                 bottom: 26px;
                 right: 8px;
-                padding: 6px 11px;
-                font-size: 11.5px;
+                height: 28px;
+                padding: 0 11px;
+                font-size: 11px;
             }
             .radar-overlay-box {
                 top: 8px;
                 left: 48px;
-                padding: 4px 8px;
+                min-height: 28px;
+                padding: 3px 8px;
                 gap: 6px;
                 max-width: calc(100% - 166px);
                 box-sizing: border-box;
@@ -838,7 +853,8 @@
                 margin-right: 8px !important;
             }
             .leaflet-control-layers-toggle {
-                padding: 5px 10px !important;
+                height: 26px !important;
+                padding: 0 10px !important;
                 font-size: 11px !important;
             }
             .leaflet-popup-content {
