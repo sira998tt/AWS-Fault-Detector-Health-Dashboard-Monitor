@@ -383,7 +383,7 @@
         .popup-metrics {
             margin-top: 6px;
             padding-top: 6px;
-            border-top: 1px solid #ddd;
+            border-top: 1px solid var(--meta-border);
             font-size: 13px;
             line-height: 1.5;
         }
@@ -391,6 +391,29 @@
             margin: 10px 12px;
             line-height: 1.4;
             word-wrap: break-word;
+        }
+        body.dark-mode .leaflet-popup-content-wrapper,
+        body.dark-mode .leaflet-popup-tip {
+            background: var(--card-bg) !important;
+            color: var(--text-color) !important;
+            border: 1px solid var(--sidebar-border);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+        }
+        body.dark-mode .leaflet-popup-tip {
+            border: none;
+        }
+        body.dark-mode .leaflet-container a.leaflet-popup-close-button {
+            color: var(--meta-color) !important;
+        }
+        body.dark-mode .leaflet-container a.leaflet-popup-close-button:hover {
+            color: #fff !important;
+        }
+        .legend,
+        .radar-overlay-box,
+        .history-map-btn,
+        .theme-toggle,
+        .leaflet-control-layers {
+            transition: opacity 0.18s ease, visibility 0.18s ease;
         }
 
         .audit-open-btn {
@@ -749,8 +772,10 @@
             .theme-toggle {
                 top: 8px;
                 right: 8px;
-                padding: 5px 10px;
+                padding: 5px 9px;
                 font-size: 11px;
+                white-space: nowrap;
+                box-sizing: border-box;
             }
             .history-map-btn {
                 top: auto;
@@ -764,15 +789,18 @@
                 left: 48px;
                 padding: 4px 8px;
                 gap: 6px;
-                max-width: calc(100% - 142px);
+                max-width: calc(100% - 166px);
+                box-sizing: border-box;
                 flex-wrap: wrap;
                 border-radius: 14px;
             }
             .radar-overlay-box select {
                 font-size: 11px;
+                width: 100%;
                 max-width: 100%;
-                flex: 1 1 auto;
+                flex: 1 1 100%;
                 min-width: 0;
+                text-overflow: ellipsis;
             }
             #radar-opacity {
                 width: 100% !important;
@@ -783,12 +811,32 @@
                 margin-top: 42px !important;
             }
             .leaflet-popup-content {
-                font-size: 12px;
+                font-size: 11.5px;
                 margin: 8px 10px;
+                max-height: 195px;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
             }
             .popup-metrics {
+                font-size: 11px;
+                line-height: 1.38;
+                margin-top: 4px;
+                padding-top: 4px;
+            }
+            .popup-ai-btn {
+                margin-top: 6px;
+                padding: 5px 8px;
                 font-size: 11.5px;
-                line-height: 1.4;
+            }
+            /* 📌 ซ่อนปุ่มลอยและ Legend ชั่วคราวตอนเปิด Popup บนมือถือ เพื่อไม่ให้บังข้อความและปุ่มใน Popup */
+            #map-container.popup-open .legend,
+            #map-container.popup-open .history-map-btn,
+            #map-container.popup-open .radar-overlay-box,
+            #map-container.popup-open .theme-toggle,
+            #map-container.popup-open .leaflet-control-layers {
+                opacity: 0 !important;
+                pointer-events: none !important;
+                visibility: hidden !important;
             }
             #bottom-nav {
                 gap: 5px;
@@ -1122,7 +1170,7 @@
             </div>
 
             <div class="audit-ai-card" id="histAiCard" style="display:none;">
-                <div class="audit-ai-title">🧠 บทวิเคราะห์เชิงเทคนิคและคำแนะนำอะไหล่ (Gemini AI)</div>
+                <div class="audit-ai-title">🧠 บทวิเคราะห์เชิงช่างและคำแนะนำอะไหล่ (Gemini AI)</div>
                 <div class="audit-ai-body" id="histAiBody"></div>
             </div>
         </div>
@@ -1200,6 +1248,15 @@
             "🗺️ OpenStreetMap ปกติ": osmMap
         };
         L.control.layers(baseMaps).addTo(map);
+
+        map.on('popupopen', () => {
+            const mc = document.getElementById('map-container');
+            if (mc) mc.classList.add('popup-open');
+        });
+        map.on('popupclose', () => {
+            const mc = document.getElementById('map-container');
+            if (mc) mc.classList.remove('popup-open');
+        });
 
         function getCurrentTheme() {
             return document.body.classList.contains('dark-mode') ? 'dark' : 'light';
@@ -1542,7 +1599,7 @@
                 const presStr = (stn.pressure !== null && stn.pressure !== undefined) ? `${stn.pressure} hPa${qffPart}` : '-';
                 // 📌 ซ่อนทัศนวิสัยที่เป็น 0 m (แสดงเฉพาะสถานีที่มีค่า > 0 เท่านั้น)
                 const visLine = (stn.vis !== null && stn.vis !== undefined && Number(stn.vis) > 0) ? `<br>👁 <b>ทัศนวิสัย:</b> ${stn.vis} m` : '';
-                const timeStr = stn.updated_at ? `<br><small style="color:#777;">🕒 ข้อมูลเวลา: ${stn.updated_at}</small>` : '';
+                const timeStr = stn.updated_at ? `<br><small style="color:var(--meta-color);">🕒 ข้อมูลเวลา: ${stn.updated_at}</small>` : '';
 
                 const popupHTML = `
                     <b>${escapeHtml(stn.name)}</b> (ID: ${escapeHtml(stn.id)})<br>
@@ -1556,8 +1613,11 @@
                     </div>
                 `;
 
+                const popupOpts = isMobileView()
+                    ? { maxWidth: 265, autoPanPaddingTopLeft: [12, 12], autoPanPaddingBottomRight: [12, 12] }
+                    : { maxWidth: popupMaxW, autoPanPaddingTopLeft: [60, 75], autoPanPaddingBottomRight: [60, 40] };
                 const marker = L.marker([stn.lat, stn.lon], {icon: icon})
-                    .bindPopup(popupHTML, { maxWidth: popupMaxW, autoPanPadding: [20, 20] })
+                    .bindPopup(popupHTML, popupOpts)
                     .addTo(markersLayer);
                 stationMarkers[stn.id] = marker;
             });
