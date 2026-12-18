@@ -198,7 +198,7 @@
         }
         
         .history-map-btn {
-            position: absolute; top: 20px; right: 145px;
+            position: absolute; top: 20px; right: 256px;
             z-index: 1000; background: linear-gradient(135deg, #0d6efd, #6f42c1); color: #ffffff;
             border: 1px solid rgba(255,255,255,0.2); padding: 8px 14px;
             border-radius: 20px; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: bold;
@@ -207,27 +207,53 @@
         .history-map-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
 
         .leaflet-control-layers {
-            margin-top: 60px !important;
+            margin-top: 20px !important;
+            margin-right: 142px !important;
             background: var(--card-bg) !important;
             color: var(--text-color) !important;
             border: 1px solid var(--sidebar-border) !important;
-            border-radius: 8px !important;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.3) !important;
+            border-radius: 20px !important;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2) !important;
+            transition: all 0.2s ease;
         }
-        body.dark-mode .leaflet-control-layers-toggle {
-            background-color: var(--card-bg) !important;
-            filter: invert(0.88) hue-rotate(180deg);
-            border-radius: 6px;
+        .leaflet-control-layers-toggle {
+            background-image: none !important;
+            background-color: transparent !important;
+            width: auto !important;
+            height: auto !important;
+            padding: 8px 14px !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-color) !important;
+            font-family: 'Tahoma', sans-serif !important;
+            font-size: 13px !important;
+            font-weight: bold !important;
+            line-height: 1.2 !important;
+            text-decoration: none !important;
+            border-radius: 20px !important;
+            white-space: nowrap;
         }
-        body.dark-mode .leaflet-control-layers-expanded {
+        .leaflet-control-layers-toggle::after {
+            content: "🗺️ แผนที่";
+        }
+        .leaflet-control-layers:hover {
+            filter: brightness(0.95);
+        }
+        .leaflet-control-layers-expanded {
+            border-radius: 14px !important;
+            padding: 10px 14px !important;
             background: var(--card-bg) !important;
             color: var(--text-color) !important;
             border: 1px solid var(--sidebar-border) !important;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.28) !important;
         }
-        body.dark-mode .leaflet-control-layers-expanded label {
+        .leaflet-control-layers-expanded label {
             color: var(--text-color) !important;
+            font-size: 13px;
+            line-height: 1.6;
         }
-        body.dark-mode .leaflet-control-layers-separator {
+        .leaflet-control-layers-separator {
             border-top-color: var(--sidebar-border) !important;
         }
 
@@ -809,6 +835,11 @@
             }
             .leaflet-control-layers {
                 margin-top: 42px !important;
+                margin-right: 8px !important;
+            }
+            .leaflet-control-layers-toggle {
+                padding: 5px 10px !important;
+                font-size: 11px !important;
             }
             .leaflet-popup-content {
                 font-size: 11.5px;
@@ -1170,7 +1201,7 @@
             </div>
 
             <div class="audit-ai-card" id="histAiCard" style="display:none;">
-                <div class="audit-ai-title">🧠 บทวิเคราะห์เชิงเทคนิคและคำแนะนำอะไหล่ (Gemini AI)</div>
+                <div class="audit-ai-title">🧠 บทวิเคราะห์เชิงช่างและคำแนะนำอะไหล่ (Gemini AI)</div>
                 <div class="audit-ai-body" id="histAiBody"></div>
             </div>
         </div>
