@@ -1305,6 +1305,34 @@
             if (mc) mc.classList.remove('popup-open');
         });
 
+        function syncTopRightLayout() {
+            const themeBtn = document.querySelector('.theme-toggle');
+            const histBtn = document.querySelector('.history-map-btn');
+            const layersCtrl = document.querySelector('.leaflet-control-layers');
+            if (!themeBtn || !histBtn || !layersCtrl) return;
+
+            if (window.innerWidth <= 768) {
+                histBtn.style.right = '';
+                layersCtrl.style.removeProperty('margin-right');
+                return;
+            }
+
+            const gap = 10;
+            const rightEdge = 20;
+            const themeW = themeBtn.getBoundingClientRect().width;
+            const histW = histBtn.getBoundingClientRect().width;
+
+            histBtn.style.right = `${Math.round(rightEdge + themeW + gap)}px`;
+            layersCtrl.style.setProperty('margin-right', `${Math.round(rightEdge + themeW + gap + histW + gap)}px`, 'important');
+        }
+
+        window.addEventListener('resize', syncTopRightLayout);
+        window.addEventListener('load', syncTopRightLayout);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(syncTopRightLayout);
+        }
+        setTimeout(syncTopRightLayout, 100);
+
         function getCurrentTheme() {
             return document.body.classList.contains('dark-mode') ? 'dark' : 'light';
         }
@@ -1323,6 +1351,7 @@
             document.body.classList.toggle('dark-mode', isDark);
             localStorage.setItem('theme', isDark ? 'dark' : 'light');
             document.querySelector('.theme-toggle').innerHTML = isDark ? '☀️ โหมดสว่าง' : '🌙 โหมดมืด';
+            if (typeof syncTopRightLayout === 'function') requestAnimationFrame(syncTopRightLayout);
 
             const metaTheme = document.querySelector('meta[name="theme-color"]');
             if (metaTheme) metaTheme.setAttribute('content', isDark ? '#212529' : '#0d6efd');
