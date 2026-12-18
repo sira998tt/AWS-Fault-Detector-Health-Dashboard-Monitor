@@ -558,6 +558,28 @@
         }
         .audit-stat-pill small { display: block; font-size: 11px; color: var(--meta-color); }
         .audit-stat-pill strong { font-size: 18px; }
+        .history-select-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-color);
+            border: 1px dashed var(--sidebar-border);
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 12.5px;
+        }
+        .history-select-row select {
+            flex: 1;
+            min-width: 180px;
+            padding: 5px 9px;
+            border-radius: 6px;
+            border: 1px solid var(--sidebar-border);
+            background: var(--input-bg);
+            color: var(--text-color);
+            font-family: inherit;
+            font-size: 12.5px;
+        }
         .audit-meta-row {
             display: flex;
             flex-wrap: wrap;
@@ -731,20 +753,31 @@
                 font-size: 11px;
             }
             .history-map-btn {
-                top: 8px;
-                right: 96px;
-                padding: 5px 10px;
-                font-size: 11px;
+                top: auto;
+                bottom: 26px;
+                right: 8px;
+                padding: 6px 11px;
+                font-size: 11.5px;
             }
             .radar-overlay-box {
                 top: 8px;
                 left: 48px;
                 padding: 4px 8px;
-                gap: 5px;
+                gap: 6px;
+                max-width: calc(100% - 142px);
+                flex-wrap: wrap;
+                border-radius: 14px;
             }
             .radar-overlay-box select {
                 font-size: 11px;
-                max-width: 145px;
+                max-width: 100%;
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+            #radar-opacity {
+                width: 100% !important;
+                max-width: 120px;
+                margin-top: 2px;
             }
             .leaflet-control-layers {
                 margin-top: 42px !important;
@@ -908,6 +941,11 @@
                 <div class="audit-stat-pill"><small>➖ ฝนน้อย</small><strong id="auditStatLow" style="color:var(--meta-color);">-</strong></div>
             </div>
 
+            <div class="history-select-row" id="auditHistoryRow" style="display:none;">
+                <label style="font-weight:bold; white-space:nowrap;">📜 ประวัติรอบก่อน:</label>
+                <select id="auditHistorySelect" onchange="onAuditHistorySelect()"></select>
+            </div>
+
             <div class="audit-meta-row">
                 <span id="auditMetaText">กำลังโหลดผลตรวจล่าสุด...</span>
                 <a id="auditCsvBtn" href="#" download class="audit-btn" style="display:none;">📥 ดาวน์โหลด CSV</a>
@@ -974,6 +1012,11 @@
                 <div class="audit-stat-pill"><small>🟢 ปกติ</small><strong id="driftStatNormal" style="color:#28a745;">-</strong></div>
                 <div class="audit-stat-pill"><small>⚠️ พบค่าเพี้ยน</small><strong id="driftStatFlagged" style="color:#dc3545;">-</strong></div>
                 <div class="audit-stat-pill"><small>➖ ออฟไลน์/ไม่พอ</small><strong id="driftStatNoData" style="color:var(--meta-color);">-</strong></div>
+            </div>
+
+            <div class="history-select-row" id="driftHistoryRow" style="display:none;">
+                <label style="font-weight:bold; white-space:nowrap;">📜 ประวัติรอบก่อน:</label>
+                <select id="driftHistorySelect" onchange="onDriftHistorySelect()"></select>
             </div>
 
             <div class="audit-meta-row">
@@ -1049,35 +1092,38 @@
                 <div class="audit-stat-pill"><small>⚠️ เซ็นเซอร์หลุด</small><strong id="histStatSensor" style="color:#f59f00;">-</strong></div>
             </div>
 
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                <span id="histMetaText" style="font-size:12px; color:var(--meta-color);">กำลังโหลดผลวิเคราะห์ล่าสุด...</span>
+            <div class="history-select-row" id="histHistoryRow" style="display:none;">
+                <label style="font-weight:bold; white-space:nowrap;">📜 ประวัติรอบก่อน:</label>
+                <select id="histHistorySelect" onchange="onHistHistorySelect()"></select>
             </div>
 
-            <div class="audit-section">
-                <h4 id="histTableTitle">📋 อันดับสถานีที่มีปัญหาบ่อยที่สุด (คลิกแถวเพื่อซูมบนแผนที่)</h4>
-                <div class="audit-table-wrap">
-                    <table class="audit-table">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>ชื่อสถานี</th>
-                                <th>รวม</th>
-                                <th>Offline</th>
-                                <th>เซ็นเซอร์</th>
-                                <th>ปัญหาหลัก</th>
-                                <th>ล่าสุด</th>
-                            </tr>
-                        </thead>
-                        <tbody id="histTableBody">
-                            <tr><td colspan="7" style="text-align:center; color:var(--meta-color);">ยังไม่มีผลวิเคราะห์ กดปุ่ม "🚀 สั่งวิเคราะห์ AI" เพื่อเริ่มทำงาน</td></tr>
-                        </tbody>
-                    </table>
-                </div>
+            <div class="audit-meta-row">
+                <span id="histMetaText">กำลังโหลดผลวิเคราะห์ล่าสุด...</span>
             </div>
 
-            <div class="audit-section">
-                <h4>🧠 บทวิเคราะห์เชิงช่างและคำแนะนำอะไหล่ (Gemini AI)</h4>
-                <div class="audit-ai-box" id="histAiBox">ยังไม่มีบทวิเคราะห์จาก AI</div>
+            <div class="audit-section-title" id="histTableTitle">📋 อันดับสถานีที่มีปัญหาบ่อยที่สุด (คลิกแถวเพื่อซูมบนแผนที่)</div>
+            <div class="audit-table-wrap" id="histTableWrap">
+                <table class="audit-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>ชื่อสถานี (คลิกเพื่อซูมแผนที่)</th>
+                            <th>รวม</th>
+                            <th>Offline</th>
+                            <th>เซ็นเซอร์</th>
+                            <th>ปัญหาหลัก</th>
+                            <th>ล่าสุด</th>
+                        </tr>
+                    </thead>
+                    <tbody id="histTableBody">
+                        <tr><td colspan="7" style="text-align:center; color:var(--meta-color);">ยังไม่มีผลวิเคราะห์ กดปุ่ม "🚀 สั่งวิเคราะห์ AI" เพื่อเริ่มทำงาน</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="audit-ai-card" id="histAiCard" style="display:none;">
+                <div class="audit-ai-title">🧠 บทวิเคราะห์เชิงช่างและคำแนะนำอะไหล่ (Gemini AI)</div>
+                <div class="audit-ai-body" id="histAiBody"></div>
             </div>
         </div>
     </div>
@@ -1506,7 +1552,7 @@
                         🌧 <b>ฝนสะสม:</b> ${rainStr} &nbsp;|&nbsp; 🧭 <b>ความกด:</b> ${presStr}<br>
                         💨 <b>ความเร็วลม:</b> ${windStr} &nbsp;|&nbsp; 🚩 <b>ทิศลม:</b> ${wdirStr}${visLine}
                         ${timeStr}
-                        <button type="button" class="popup-ai-btn" onclick="openHistoryModal('station', '${stn.id}')">🤖 AI วิเคราะห์ประวัติสถานีนี้</button>
+                        <button type="button" class="popup-ai-btn" onclick="openHistoryModal('station', '${escapeHtml(stn.id)}')">🤖 AI วิเคราะห์ประวัติสถานีนี้</button>
                     </div>
                 `;
 
@@ -1738,6 +1784,24 @@
             });
         }
 
+        function populateReportHistorySelect(rowId, selectId, list, selectedFile = '') {
+            const rowEl = document.getElementById(rowId);
+            const selEl = document.getElementById(selectId);
+            if (!rowEl || !selEl) return;
+            const items = Array.isArray(list) ? list : [];
+            if (items.length === 0) {
+                rowEl.style.display = 'none';
+                selEl.innerHTML = '';
+                return;
+            }
+            const opts = ['<option value="">✨ รอบล่าสุด</option>'].concat(
+                items.map(it => `<option value="${escapeHtml(it.file)}">${escapeHtml(it.label)}</option>`)
+            );
+            selEl.innerHTML = opts.join('');
+            selEl.value = selectedFile || '';
+            rowEl.style.display = 'flex';
+        }
+
         // -----------------------------------------
         // 🌧️ ระบบดูและสั่งตรวจคัดกรองถังน้ำฝน AWS + Gemini AI จากหน้าเว็บ
         // -----------------------------------------
@@ -1812,7 +1876,12 @@
             document.getElementById('auditModal').classList.remove('active');
         }
 
-        async function loadLatestAwsAuditReport(retried = false) {
+        function onAuditHistorySelect() {
+            const sel = document.getElementById('auditHistorySelect');
+            loadLatestAwsAuditReport(false, sel ? sel.value : '');
+        }
+
+        async function loadLatestAwsAuditReport(retried = false, selectedFile = '') {
             setAuditStatus('');
             document.getElementById('auditMetaText').textContent = 'กำลังโหลดผลตรวจล่าสุด...';
 
@@ -1829,12 +1898,14 @@
             try {
                 const ctrl = new AbortController();
                 const tid = setTimeout(() => ctrl.abort(), 7000);
-                const res = await fetch(`${radarTunnelUrl}/api/aws/audit/latest?t=${Date.now()}`, { signal: ctrl.signal, cache: 'no-store' });
+                const fileParam = selectedFile ? `&file=${encodeURIComponent(selectedFile)}` : '';
+                const res = await fetch(`${radarTunnelUrl}/api/aws/audit/latest?t=${Date.now()}${fileParam}`, { signal: ctrl.signal, cache: 'no-store' });
                 clearTimeout(tid);
                 if (!res.ok) throw new Error('API Error');
                 const data = await res.json();
 
                 auditPinRequired = Boolean(data.pin_required);
+                populateReportHistorySelect('auditHistoryRow', 'auditHistorySelect', data.history_list, data.selected_file || selectedFile);
                 updateAuditJobUI(data.job || {});
 
                 if (data.job && data.job.running) {
@@ -1925,7 +1996,7 @@
                 if (!retried) {
                     radarTunnelUrl = "";
                     await syncRadarTunnelUrl();
-                    if (radarTunnelUrl) return await loadLatestAwsAuditReport(true);
+                    if (radarTunnelUrl) return await loadLatestAwsAuditReport(true, selectedFile);
                 }
                 document.getElementById('auditMetaText').textContent = 'เชื่อมต่อไม่ได้';
                 document.getElementById('auditFlaggedTbody').innerHTML =
@@ -2091,7 +2162,12 @@
             document.getElementById('driftModal').classList.remove('active');
         }
 
-        async function loadLatestAwsDriftReport(retried = false) {
+        function onDriftHistorySelect() {
+            const sel = document.getElementById('driftHistorySelect');
+            loadLatestAwsDriftReport(false, sel ? sel.value : '');
+        }
+
+        async function loadLatestAwsDriftReport(retried = false, selectedFile = '') {
             setDriftStatus('');
             document.getElementById('driftMetaText').textContent = 'กำลังโหลดผลตรวจล่าสุด...';
 
@@ -2108,12 +2184,14 @@
             try {
                 const ctrl = new AbortController();
                 const tid = setTimeout(() => ctrl.abort(), 7000);
-                const res = await fetch(`${radarTunnelUrl}/api/aws/drift/latest?t=${Date.now()}`, { signal: ctrl.signal, cache: 'no-store' });
+                const fileParam = selectedFile ? `&file=${encodeURIComponent(selectedFile)}` : '';
+                const res = await fetch(`${radarTunnelUrl}/api/aws/drift/latest?t=${Date.now()}${fileParam}`, { signal: ctrl.signal, cache: 'no-store' });
                 clearTimeout(tid);
                 if (!res.ok) throw new Error('API Error');
                 const data = await res.json();
 
                 driftPinRequired = Boolean(data.pin_required);
+                populateReportHistorySelect('driftHistoryRow', 'driftHistorySelect', data.history_list, data.selected_file || selectedFile);
                 updateDriftJobUI(data.job || {});
 
                 if (data.job && data.job.running) {
@@ -2188,7 +2266,7 @@
                 if (!retried) {
                     radarTunnelUrl = "";
                     await syncRadarTunnelUrl();
-                    if (radarTunnelUrl) return await loadLatestAwsDriftReport(true);
+                    if (radarTunnelUrl) return await loadLatestAwsDriftReport(true, selectedFile);
                 }
                 document.getElementById('driftMetaText').textContent = 'เชื่อมต่อไม่ได้';
                 document.getElementById('driftFlaggedTbody').innerHTML =
@@ -2316,7 +2394,7 @@
             if (!sel) return;
             const list = Array.isArray(allStationsData) ? [...allStationsData] : [];
             list.sort((a, b) => Number(a.id) - Number(b.id));
-            sel.innerHTML = list.map(s => `<option value="${s.id}">ID ${s.id} - ${s.name}</option>`).join('');
+            sel.innerHTML = list.map(s => `<option value="${escapeHtml(s.id)}">ID ${escapeHtml(s.id)} - ${escapeHtml(s.name)}</option>`).join('');
             if (selectedId) {
                 sel.value = String(selectedId);
             }
@@ -2335,19 +2413,31 @@
             if (!msg) {
                 el.style.display = 'none';
                 el.textContent = '';
+                el.classList.remove('error');
                 return;
             }
             el.style.display = 'block';
-            el.style.background = isError ? 'rgba(220,53,69,0.12)' : 'rgba(13,110,253,0.12)';
-            el.style.color = isError ? '#dc3545' : 'var(--text-color)';
-            el.style.borderColor = isError ? '#dc3545' : '#0d6efd';
             el.textContent = msg;
+            el.classList.toggle('error', isError);
         }
 
         function stopHistoryPolling() {
             if (historyPollTimer) {
                 clearInterval(historyPollTimer);
                 historyPollTimer = null;
+            }
+        }
+
+        function focusStationByIdFromHistory(stnId) {
+            const target = allStationsData.find(s => String(s.id) === String(stnId));
+            closeHistoryModal();
+            if (target) {
+                if (!stationMarkers[target.id]) {
+                    currentFilter = 'all';
+                    updateFilterUI();
+                    renderMapAndSidebar();
+                }
+                focusStation(Number(target.lat), Number(target.lon), target.id);
             }
         }
 
@@ -2370,6 +2460,8 @@
         }
 
         function renderAwsHistoryReport(report) {
+            const aiCard = document.getElementById('histAiCard');
+            const aiBody = document.getElementById('histAiBody');
             if (!report) {
                 document.getElementById('histMetaText').textContent = 'ยังไม่มีประวัติการวิเคราะห์';
                 document.getElementById('histStatTotal').textContent = '-';
@@ -2378,8 +2470,16 @@
                 document.getElementById('histStatSensor').textContent = '-';
                 document.getElementById('histTableBody').innerHTML =
                     '<tr><td colspan="7" style="text-align:center; color:var(--meta-color);">ยังไม่มีผลวิเคราะห์ กดปุ่ม "🚀 สั่งวิเคราะห์ AI" เพื่อเริ่มทำงาน</td></tr>';
-                document.getElementById('histAiBox').textContent = 'ยังไม่มีบทวิเคราะห์จาก AI';
+                aiBody.textContent = '';
+                aiCard.style.display = 'none';
                 return;
+            }
+
+            if (report.days) {
+                const dSel = document.getElementById('histDaysSelect');
+                if (dSel && Array.from(dSel.options).some(o => Number(o.value) === Number(report.days))) {
+                    dSel.value = String(report.days);
+                }
             }
 
             const modeLabel = report.mode === 'station'
@@ -2400,28 +2500,36 @@
             const tbody = document.getElementById('histTableBody');
             const rows = Array.isArray(report.rows) ? report.rows : [];
             if (rows.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#28a745;">✨ ไม่พบเหตุการณ์ขัดข้องในช่วงเวลาที่เลือกครับ</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#28a745; font-weight:bold;">✨ ไม่พบเหตุการณ์ขัดข้องในช่วงเวลาที่เลือกครับ</td></tr>';
             } else {
                 tbody.innerHTML = rows.map(r => `
-                    <tr style="cursor:pointer;" onclick="closeHistoryModal(); focusStation('${r.id}');">
-                        <td><b>${r.id}</b></td>
-                        <td>${r.name}</td>
-                        <td><b>${r.total_faults}</b></td>
-                        <td style="color:#dc3545;">${r.offline_cnt}</td>
-                        <td style="color:#f59f00;">${r.sensor_cnt}</td>
-                        <td>${r.top_issue || '-'}</td>
-                        <td>${r.last_fault || '-'}</td>
+                    <tr onclick="focusStationByIdFromHistory('${escapeHtml(r.id)}')" title="คลิกเพื่อซูมไปยังสถานีนี้บนแผนที่">
+                        <td><b>${escapeHtml(r.id)}</b></td>
+                        <td>${escapeHtml(r.name)}</td>
+                        <td><b>${escapeHtml(r.total_faults)}</b></td>
+                        <td style="color:#dc3545;">${escapeHtml(r.offline_cnt)}</td>
+                        <td style="color:#f59f00;">${escapeHtml(r.sensor_cnt)}</td>
+                        <td>${escapeHtml(r.top_issue || '-')}</td>
+                        <td>${escapeHtml(r.last_fault || '-')}</td>
                     </tr>
                 `).join('');
             }
 
-            document.getElementById('histAiBox').textContent =
-                (report.ai_analysis && report.ai_analysis.trim())
-                    ? report.ai_analysis.trim()
-                    : 'ยังไม่มีบทวิเคราะห์จาก AI (อาจยังไม่ได้ตั้งค่า GEMINI_KEYS)';
+            if (report.ai_analysis && report.ai_analysis.trim()) {
+                aiBody.textContent = report.ai_analysis.trim();
+                aiCard.style.display = 'block';
+            } else {
+                aiBody.textContent = '';
+                aiCard.style.display = 'none';
+            }
         }
 
-        async function loadLatestAwsHistoryReport(retried = false) {
+        function onHistHistorySelect() {
+            const sel = document.getElementById('histHistorySelect');
+            loadLatestAwsHistoryReport(false, sel ? sel.value : '');
+        }
+
+        async function loadLatestAwsHistoryReport(retried = false, selectedFile = '') {
             setHistStatus('');
             document.getElementById('histMetaText').textContent = 'กำลังโหลดผลวิเคราะห์ล่าสุด...';
 
@@ -2436,12 +2544,14 @@
             try {
                 const ctrl = new AbortController();
                 const tid = setTimeout(() => ctrl.abort(), 7000);
-                const res = await fetch(`${radarTunnelUrl}/api/aws/history/latest?t=${Date.now()}`, { signal: ctrl.signal });
+                const fileParam = selectedFile ? `&file=${encodeURIComponent(selectedFile)}` : '';
+                const res = await fetch(`${radarTunnelUrl}/api/aws/history/latest?t=${Date.now()}${fileParam}`, { signal: ctrl.signal, cache: 'no-store' });
                 clearTimeout(tid);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
 
                 document.getElementById('histPinInput').style.display = data.pin_required ? 'inline-block' : 'none';
+                populateReportHistorySelect('histHistoryRow', 'histHistorySelect', data.history_list, data.selected_file || selectedFile);
                 renderAwsHistoryReport(data.has_report ? data.report : null);
 
                 if (data.job && data.job.running) {
@@ -2450,11 +2560,15 @@
                     startHistoryPolling();
                 } else {
                     document.getElementById('histRunBtn').disabled = false;
+                    if (data.job && data.job.error) {
+                        setHistStatus(`❌ การวิเคราะห์รอบล่าสุดไม่สำเร็จ: ${data.job.error}`, true);
+                    }
                 }
             } catch (e) {
                 if (!retried) {
-                    await syncRadarTunnelUrl(true);
-                    return loadLatestAwsHistoryReport(true);
+                    radarTunnelUrl = "";
+                    await syncRadarTunnelUrl();
+                    if (radarTunnelUrl) return await loadLatestAwsHistoryReport(true, selectedFile);
                 }
                 document.getElementById('histMetaText').textContent = '⚠️ เชื่อมต่อเซิร์ฟเวอร์วิเคราะห์ไม่สำเร็จ';
             }
@@ -2507,7 +2621,7 @@
             historyPollTimer = setInterval(async () => {
                 if (!radarTunnelUrl) return;
                 try {
-                    const res = await fetch(`${radarTunnelUrl}/api/aws/history/status?t=${Date.now()}`);
+                    const res = await fetch(`${radarTunnelUrl}/api/aws/history/status?t=${Date.now()}`, { cache: 'no-store' });
                     const data = await res.json();
                     if (data.job && !data.job.running) {
                         stopHistoryPolling();
