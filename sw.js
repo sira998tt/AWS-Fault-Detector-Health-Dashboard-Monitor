@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tmd-monitor-pwa-v4';
+const CACHE_NAME = 'tmd-monitor-pwa-v5';
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();
@@ -59,14 +59,14 @@ self.addEventListener('push', (event) => {
     );
 });
 
-// เมื่อแตะที่การ์ดแจ้งเตือนบนหน้าจอล็อก ให้เปิดแอปขึ้นมา
+// เมื่อแตะที่การ์ดแจ้งเตือนบนหน้าจอล็อก ให้เปิดหรือสลับกลับมาที่แอปเดิม
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
     const targetUrl = (event.notification.data && event.notification.data.url) || './';
     event.waitUntil(
         clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
             for (const client of windowClients) {
-                if (client.url.includes('AWS-Fault-Detector') && 'focus' in client) {
+                if (client.url.startsWith(self.location.origin) && 'focus' in client) {
                     return client.focus();
                 }
             }
