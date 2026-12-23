@@ -2,7 +2,7 @@
   "name": "TMD South AWS & Radar Monitor",
   "short_name": "TMD Monitor",
   "description": "ระบบติดตามสถานะสถานีตรวจอากาศอัตโนมัติ (AWS) และเรดาร์ตรวจอากาศภาคใต้ฝั่งตะวันออก",
-  "start_url": "./map.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
